@@ -183,8 +183,8 @@ const awards = [
     detailZh: "與 Amber 和 Jerome 共同提出 SafetyLink，一套為臺灣獨居長者設計的自主式單鍵 RF 求助警報概念。",
   },
   {
-    period: "2023 — NOW",
-    periodZh: "2023 — 至今",
+    period: "2023 to now",
+    periodZh: "2023 至今",
     title: "Academic Elite Award · STUST",
     titleZh: "學業菁英獎 · 南臺科技大學",
     detail: "Recognized for academic performance while completing a Computer Science degree in Mandarin.",
@@ -202,24 +202,24 @@ const awards = [
 
 const leadership = [
   {
-    period: "2026 — NOW",
-    periodZh: "2026 — 至今",
+    period: "2026 to now",
+    periodZh: "2026 至今",
     title: "Deputy Secretary-General · Tainan Youth Center",
     titleZh: "臺南青年中心副總幹事",
     detail: "Helping organize youth programs and community initiatives in Tainan.",
     detailZh: "協助籌辦臺南的青年活動與社區計畫。",
   },
   {
-    period: "2016 — 2020",
-    periodZh: "2016 — 2020",
+    period: "2016 to 2020",
+    periodZh: "2016 至 2020",
     title: "S2 General Scribe · USJ-R Senior Scouts",
     titleZh: "USJ-R Senior Scouts S2 總紀錄員",
     detail: "Served as General Scribe in the USJ-R Senior Scouts, focused on service, discipline, and community.",
     detailZh: "在 USJ-R Senior Scouts 擔任總紀錄員，專注於服務、紀律與社群參與。",
   },
   {
-    period: "2023 — NOW",
-    periodZh: "2023 — 至今",
+    period: "2023 to now",
+    periodZh: "2023 至今",
     title: "Acolyte, Lector & Psalmist · Sacred Heart Church",
     titleZh: "聖心堂輔祭、讀經員與領唱員",
     detail: "Contributing to the life of the local Catholic community in Tainan.",
