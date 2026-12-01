@@ -1,14 +1,19 @@
-"use client";
-
-import Link from "next/link";
+import { useEffect } from "react";
+import { Link } from "react-router";
 import { format, parseISO } from "date-fns";
 import { zhTW, enUS } from "date-fns/locale";
 import { FiArrowUpRight } from "react-icons/fi";
 import { useTranslation } from "react-i18next";
-import { PostMetadata } from "@/lib/blog";
+import { getAllPosts } from "@/lib/blog";
 
-export default function BlogList({ initialPosts }: { initialPosts: PostMetadata[] }) {
+export default function BlogList() {
   const { t, i18n } = useTranslation();
+
+  useEffect(() => {
+    document.title = "Blog | Von Mendres";
+  }, []);
+
+  const initialPosts = getAllPosts();
   const currentLanguage = i18n.language === "zh-TW" ? "zh-TW" : "en";
   const dateLocale = currentLanguage === "zh-TW" ? zhTW : enUS;
   const localizedPosts = initialPosts.filter((post) => post.lang === currentLanguage);
@@ -23,7 +28,7 @@ export default function BlogList({ initialPosts }: { initialPosts: PostMetadata[
     <div className="blog-index">
       <div className="blog-container">
         <header className="blog-index-header">
-          <Link href="/" className="blog-back-link">{t("blog.back")}</Link>
+          <Link to="/" className="blog-back-link">{t("blog.back")}</Link>
           <p className="eyebrow">{t("blog.eyebrow")}</p>
           <h1>{t("blog.title")}</h1>
           <p className="blog-index-intro">{t("blog.intro")}</p>
@@ -32,13 +37,15 @@ export default function BlogList({ initialPosts }: { initialPosts: PostMetadata[
         {posts.length > 0 ? (
           <div className="blog-post-grid">
             {posts.map((post) => (
-              <Link key={post.lang + "-" + post.slug} href={"/blog/" + post.slug} className="blog-card">
+              <Link key={post.lang + "-" + post.slug} to={"/blog/" + post.slug} className="blog-card">
                 <div className="blog-card-meta">
                   <div className="blog-tags">
                     {post.tags?.map((tag) => <span key={tag}>{tag}</span>)}
                   </div>
                   <time dateTime={post.date}>
-                    {currentLanguage === "zh-TW" ? format(parseISO(post.date), "yyyy年M月d日", { locale: dateLocale }) : format(parseISO(post.date), "MMMM dd, yyyy", { locale: dateLocale })}
+                    {currentLanguage === "zh-TW"
+                      ? format(parseISO(post.date), "yyyy年M月d日", { locale: dateLocale })
+                      : format(parseISO(post.date), "MMMM dd, yyyy", { locale: dateLocale })}
                   </time>
                 </div>
 

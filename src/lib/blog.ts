@@ -1,8 +1,5 @@
-import fs from 'fs';
-import path from 'path';
-import matter from 'gray-matter';
-
-const postsDirectory = path.join(process.cwd(), 'src/content/posts');
+import type { ComponentType } from "react";
+import type { MDXProps } from "mdx/types";
 
 export interface PostMetadata {
   slug: string;
@@ -15,46 +12,64 @@ export interface PostMetadata {
   lang: string;
 }
 
-export interface PostData {
+export interface PostEntry {
   metadata: PostMetadata;
-  source: string;
+  Component: ComponentType<MDXProps>;
 }
 
-export async function getPostData(slug: string, lang: string) {
-  const fileName = `${slug}.${lang}.mdx`;
-  const fullPath = path.join(postsDirectory, fileName);
-  
-  const targetPath = fs.existsSync(fullPath) ? fullPath : path.join(postsDirectory, `${slug}.en.mdx`);
-  
-  if (!fs.existsSync(targetPath)) return null;
-
-  const fileContents = fs.readFileSync(targetPath, 'utf8');
-  const { data, content } = matter(fileContents);
-
-  return {
-    metadata: { ...data, slug, lang: fs.existsSync(fullPath) ? lang : 'en' } as PostMetadata,
-    source: content,
-  } satisfies PostData;
+interface MdxModule {
+  default: ComponentType<MDXProps>;
+  frontmatter?: Record<string, unknown>;
 }
 
-export async function getAllPosts(lang: string): Promise<PostMetadata[]> {
-  if (!fs.existsSync(postsDirectory)) return [];
-  const files = fs.readdirSync(postsDirectory);
-  
-  const posts = files
-    .filter((file) => file.endsWith(`.${lang}.mdx`))
-    .map((fileName) => {
-      const slug = fileName.replace(`.${lang}.mdx`, '');
-      const fullPath = path.join(postsDirectory, fileName);
-      const fileContents = fs.readFileSync(fullPath, 'utf8');
-      const { data } = matter(fileContents);
-      
-      return {
-        ...data,
-        slug,
-        lang,
-      } as PostMetadata;
-    });
+const postModules = import.meta.glob<MdxModule>("../content/posts/*.mdx", {
+  eager: true,
+});
 
-  return posts.sort((a, b) => (a.date < b.date ? 1 : -1));
+const allEntries: PostEntry[] = Object.entries(postModules).flatMap(
+  ([filePath, mod]): PostEntry[] => {
+    const fileName = filePath.split("/").pop() ?? "";
+    const match = fileName.match(/^(.+)\.(en|zh-TW)\.mdx$/);
+    if (!match) return [];
+
+    const [, slug, lang] = match;
+    const data = mod.frontmatter ?? {};
+
+    return [
+      {
+        metadata: {
+          slug,
+          lang,
+          title: String(data.title ?? slug),
+          subtitle: data.subtitle ? String(data.subtitle) : undefined,
+          date: String(data.date ?? ""),
+          description: String(data.description ?? ""),
+          image: data.image ? String(data.image) : undefined,
+          tags: Array.isArray(data.tags) ? data.tags.map(String) : undefined,
+        },
+        Component: mod.default,
+      },
+    ];
+  },
+);
+
+export function getAllPosts(): PostMetadata[] {
+  return allEntries
+    .map((entry) => entry.metadata)
+    .sort((a, b) => (a.date < b.date ? 1 : -1));
+}
+
+export function getPostBySlug(slug: string, lang: string): PostEntry | null {
+  const exact = allEntries.find(
+    (entry) => entry.metadata.slug === slug && entry.metadata.lang === lang,
+  );
+  if (exact) return exact;
+
+  return (
+    allEntries.find(
+      (entry) => entry.metadata.slug === slug && entry.metadata.lang === "en",
+    ) ??
+    allEntries.find((entry) => entry.metadata.slug === slug) ??
+    null
+  );
 }

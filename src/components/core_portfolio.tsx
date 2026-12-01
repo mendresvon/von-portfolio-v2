@@ -1,7 +1,4 @@
-"use client";
-
-import Image from "next/image";
-import Link from "next/link";
+import { Link } from "react-router";
 import { FormEvent, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { motion, useReducedMotion, type Variants } from "framer-motion";
 import type { TFunction } from "i18next";
@@ -601,7 +598,7 @@ export default function CorePortfolio() {
     setFormState("sending");
     const form = event.currentTarget;
     const data = new FormData(form);
-    const formspreeUrl = process.env.NEXT_PUBLIC_FORMSPREE_URL;
+    const formspreeUrl = import.meta.env.VITE_FORMSPREE_URL || import.meta.env.NEXT_PUBLIC_FORMSPREE_URL;
 
     if (!formspreeUrl) {
       const subject = encodeURIComponent(`${copy.mailSubject} ${data.get("name") || copy.mailVisitor}`);
@@ -646,7 +643,7 @@ export default function CorePortfolio() {
 
           <div className="intro-block">
             <div className="profile-frame">
-              <Image src="/profile.jpg" alt={copy.name} fill priority sizes="72px" />
+              <img src="/profile.jpg" alt={copy.name} className="w-full h-full object-cover" />
               <span className="online-dot" aria-label={copy.available} />
             </div>
             <div className="intro-name-row">
@@ -664,7 +661,7 @@ export default function CorePortfolio() {
               <div className="social-links" aria-label={copy.socialLinks}>
                 <a href="https://github.com/mendresvon" target="_blank" rel="noreferrer">GitHub <FiArrowUpRight /></a>
                 <a href="https://www.linkedin.com/in/vonmendres/" target="_blank" rel="noreferrer">LinkedIn <FiArrowUpRight /></a>
-                <Link href="/blog">{copy.personalBlog} <FiBookOpen /></Link>
+                <Link to="/blog">{copy.personalBlog} <FiBookOpen /></Link>
                 <a href={copy.resumeUrl} target="_blank" rel="noreferrer">{copy.resume} <FiDownload /></a>
               </div>
               <button type="button" className="copy-link" onClick={() => void copyEmail()}>
@@ -685,7 +682,7 @@ export default function CorePortfolio() {
                 variants={pictureReveal}
                 transition={{ delay: index * 0.06 }}
               >
-                <Image src={picture.src} alt={isZh ? picture.altZh : picture.alt} fill sizes="(max-width: 740px) 36vw, (max-width: 1100px) 18vw, 220px" />
+                <img src={picture.src} alt={isZh ? picture.altZh : picture.alt} className="w-full h-full object-cover" loading="lazy" />
               </motion.figure>
             ))}
           </div>
@@ -770,7 +767,7 @@ export default function CorePortfolio() {
                   whileHover={prefersReducedMotion ? undefined : { y: -7 }}
                 >
                   <div className="project-media">
-                    <Image src={project.imageUrl} alt={project.title + " " + copy.projectImageAlt} fill sizes="(max-width: 700px) 100vw, 50vw" />
+                    <img src={project.imageUrl} alt={project.title + " " + copy.projectImageAlt} className="w-full h-full object-cover" loading="lazy" />
                   </div>
                   <div className="project-copy">
                     <div className="project-index">{project.number}</div>
@@ -786,7 +783,7 @@ export default function CorePortfolio() {
                         {project.liveUrl && <a href={project.liveUrl} target="_blank" rel="noreferrer">{copy.linkLive} <FiArrowUpRight /></a>}
                         {project.repoUrl && <a href={project.repoUrl} target="_blank" rel="noreferrer">{copy.linkCode} <FiArrowUpRight /></a>}
                         {project.videoUrl && <a href={project.videoUrl} target="_blank" rel="noreferrer">{copy.linkDemo} <FiArrowUpRight /></a>}
-                        {project.blogUrl && <Link href={project.blogUrl}>{copy.linkBlog} <FiArrowUpRight /></Link>}
+                        {project.blogUrl && <Link to={project.blogUrl}>{copy.linkBlog} <FiArrowUpRight /></Link>}
                       </div>
                     </div>
                   </div>

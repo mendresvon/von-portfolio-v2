@@ -1,19 +1,64 @@
-import Link from "next/link";
+import { useEffect } from "react";
+import { Link, useParams } from "react-router";
 import { format, parseISO } from "date-fns";
 import { zhTW, enUS } from "date-fns/locale";
-import { MDXRemote } from "next-mdx-remote/rsc";
 import { FiArrowUpRight } from "react-icons/fi";
-import type { PostData } from "@/lib/blog";
+import { useTranslation } from "react-i18next";
+import { getPostBySlug } from "@/lib/blog";
 
-export default function BlogPostView({
-  post,
-  language,
-}: {
-  post: PostData;
-  language: "en" | "zh-TW";
-}) {
-  const dateLocale = language === "zh-TW" ? zhTW : enUS;
-  const copy = language === "zh-TW"
+export default function BlogPostView() {
+  const { slug } = useParams();
+  const { i18n } = useTranslation();
+  const requestedLanguage: "en" | "zh-TW" = i18n.language === "zh-TW" ? "zh-TW" : "en";
+  const post = slug ? getPostBySlug(slug, requestedLanguage) : null;
+
+  useEffect(() => {
+    if (post) {
+      document.title = `${post.metadata.title} | Von Mendres`;
+      return;
+    }
+
+    document.title = "404: Page Not Found | Von Mendres";
+    let robots = document.querySelector('meta[name="robots"]');
+    let created = false;
+    if (!robots) {
+      robots = document.createElement("meta");
+      robots.setAttribute("name", "robots");
+      document.head.appendChild(robots);
+      created = true;
+    }
+    const previous = robots.getAttribute("content");
+    robots.setAttribute("content", "noindex");
+
+    return () => {
+      if (created) {
+        robots.remove();
+      } else if (previous !== null) {
+        robots.setAttribute("content", previous);
+      } else {
+        robots.removeAttribute("content");
+      }
+    };
+  }, [post]);
+
+  if (!post) {
+    const isZh = requestedLanguage === "zh-TW";
+    return (
+      <div className="blog-empty blog-container">
+        <Link to="/blog" className="blog-back-link">
+          {isZh ? "← 回到部落格" : "← Back to Blog"}
+        </Link>
+        <p className="eyebrow">404</p>
+        <h1>{isZh ? "找不到文章" : "Post not found"}</h1>
+        <p>{isZh ? "您造訪的文章不存在或已移除。" : "The article you are looking for does not exist."}</p>
+      </div>
+    );
+  }
+
+  // Match the language of the actual post content (so English-only fallback posts use English UI and lang)
+  const displayLanguage: "en" | "zh-TW" = post.metadata.lang === "zh-TW" ? "zh-TW" : "en";
+  const dateLocale = displayLanguage === "zh-TW" ? zhTW : enUS;
+  const copy = displayLanguage === "zh-TW"
     ? { back: "← 回到首頁", eyebrow: "文章", blogTitle: "部落格" }
     : { back: "← Back to Home", eyebrow: "WRITING", blogTitle: "Blog" };
   const formattedDate = format(parseISO(post.metadata.date), "PPP", { locale: dateLocale });
@@ -29,10 +74,12 @@ export default function BlogPostView({
     ),
   };
 
+  const PostContent = post.Component;
+
   return (
-    <article className="blog-post blog-container">
+    <article className="blog-post blog-container" lang={displayLanguage}>
       <header className="blog-post-header">
-        <Link href="/blog" className="blog-back-link">{copy.back}</Link>
+        <Link to="/blog" className="blog-back-link">{copy.back}</Link>
         <p className="eyebrow">{copy.eyebrow}</p>
         <h1>{post.metadata.title}</h1>
 
@@ -47,10 +94,10 @@ export default function BlogPostView({
       </header>
 
       <div className="blog-prose">
-        <MDXRemote source={post.source} components={components} />
+        <PostContent components={components} />
       </div>
 
-      <Link href="/blog" className="blog-end-link">{copy.blogTitle} <FiArrowUpRight /></Link>
+      <Link to="/blog" className="blog-end-link">{copy.blogTitle} <FiArrowUpRight /></Link>
     </article>
   );
 }

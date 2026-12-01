@@ -1,24 +1,24 @@
 # Von Mendres Portfolio
 
 [![Live Demo](https://img.shields.io/badge/Live_Demo-00C7B7?style=for-the-badge&logo=vercel&logoColor=white)](https://von-mendres-portfolio.vercel.app/)
-[![Next.js](https://img.shields.io/badge/Next.js_15-000000?style=for-the-badge&logo=next.js&logoColor=white)](https://nextjs.org/)
+[![Vite](https://img.shields.io/badge/Vite-646CFF?style=for-the-badge&logo=vite&logoColor=white)](https://vite.dev/)
+[![React](https://img.shields.io/badge/React_19-61DAFB?style=for-the-badge&logo=react&logoColor=black)](https://react.dev/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?style=for-the-badge&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
 [![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-06B6D4?style=for-the-badge&logo=tailwind-css&logoColor=white)](https://tailwindcss.com/)
 
-A bilingual portfolio website built with Next.js 15 and TypeScript. It supports English and Traditional Chinese and uses Framer Motion for page animations.
+A bilingual portfolio and MDX blog built with Vite, React, and TypeScript. It supports English and Traditional Chinese and uses Framer Motion for page animations.
 
-🔗 **Live Demo:** [von-mendres-portfolio.vercel.app](https://von-mendres-portfolio.vercel.app/)
+**Live Demo:** [von-mendres-portfolio.vercel.app](https://von-mendres-portfolio.vercel.app/)
 
 ---
 
 ## Features
 
-- Languages: English and 繁體中文 using react-i18next
-- Visual design: Glassmorphism with teal accents
+- Languages: English and 繁體中文 using `react-i18next`
+- Blog: Bilingual MDX posts compiled at build time with `@mdx-js/rollup`
 - Animations: Scroll-triggered animations using Framer Motion
 - Responsive layout: Mobile, tablet, and desktop support
-- Dark theme: Dark color scheme throughout the site
-- Rendering: Static generation with the Next.js App Router
+- Static deployment: Outputs static HTML with per-route SEO/OpenGraph metadata and `404.html`
 
 ---
 
@@ -26,11 +26,13 @@ A bilingual portfolio website built with Next.js 15 and TypeScript. It supports 
 
 | Category | Technologies |
 |----------|-------------|
-| **Framework** | Next.js 15 (App Router) |
+| **Bundler** | Vite 6 |
+| **UI** | React 19 + React Router 7 |
 | **Language** | TypeScript |
-| **Styling** | Tailwind CSS |
+| **Styling** | Tailwind CSS 4 |
 | **Animations** | Framer Motion |
 | **i18n** | react-i18next |
+| **Blog** | MDX (`@mdx-js/rollup`) |
 | **Icons** | react-icons |
 | **Deployment** | Vercel |
 
@@ -40,8 +42,8 @@ A bilingual portfolio website built with Next.js 15 and TypeScript. It supports 
 
 ### Prerequisites
 
-- Node.js 18+
-- npm, yarn, pnpm, or bun
+- Node.js 20+
+- npm
 
 ### Installation
 
@@ -57,33 +59,43 @@ npm install
 npm run dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) to view the site.
+Open [http://localhost:5173](http://localhost:5173) to view the site.
 
-### Build for Production
+### Build and preview
 
 ```bash
 npm run build
-npm start
+npm run preview
+```
+
+### Environment variables
+
+Create `.env.local` (and configure in Vercel) to enable Formspree contact submissions:
+
+```bash
+VITE_FORMSPREE_URL="https://formspree.io/f/your-form-id"
 ```
 
 ---
 
 ## Project structure
 
-```
+```text
 src/
-├── app/              # Next.js App Router pages
-├── components/       # React components
-│   ├── Hero.tsx
-│   ├── About.tsx
-│   ├── Experience.tsx
-│   ├── Skills.tsx
-│   ├── Projects.tsx
-│   └── Contact.tsx
-└── i18n/
-    └── locales/      # Translation files
-        ├── en.json
-        └── zh-TW.json
+├── main.tsx                # React mount & BrowserRouter
+├── App.tsx                 # Routes (/, /blog, /blog/:slug, 404)
+├── globals.css             # Tailwind & custom styles
+├── components/
+│   ├── client_providers.tsx
+│   ├── core_portfolio.tsx
+│   ├── blog_list.tsx
+│   └── blog_post_view.tsx
+├── content/
+│   └── posts/              # Bilingual .mdx blog posts
+├── i18n/
+│   └── locales/            # en.json and zh-TW.json
+└── lib/
+    └── blog.ts             # MDX post loader
 ```
 
 ---
