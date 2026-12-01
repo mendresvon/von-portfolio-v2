@@ -1,14 +1,18 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router";
 import { format, parseISO } from "date-fns";
 import { zhTW, enUS } from "date-fns/locale";
-import { FiArrowUpRight } from "react-icons/fi";
+import { motion, useReducedMotion } from "framer-motion";
 import { useTranslation } from "react-i18next";
 import { getPostBySlug } from "@/lib/blog";
+import { SiteFooter, SiteMetaBar } from "@/components/site_shell";
 
 export default function BlogPostView() {
   const { slug } = useParams();
-  const { i18n } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const prefersReducedMotion = useReducedMotion();
+  const [copiedLink, setCopiedLink] = useState(false);
+
   const requestedLanguage: "en" | "zh-TW" = i18n.language === "zh-TW" ? "zh-TW" : "en";
   const post = slug ? getPostBySlug(slug, requestedLanguage) : null;
 
@@ -41,26 +45,40 @@ export default function BlogPostView() {
     };
   }, [post]);
 
+  const handleCopyLink = async () => {
+    try {
+      await navigator.clipboard.writeText(window.location.href);
+      setCopiedLink(true);
+      window.setTimeout(() => setCopiedLink(false), 1800);
+    } catch {
+      setCopiedLink(false);
+    }
+  };
+
   if (!post) {
     const isZh = requestedLanguage === "zh-TW";
     return (
-      <div className="blog-empty blog-container">
-        <Link to="/blog" className="blog-back-link">
-          {isZh ? "← 回到部落格" : "← Back to Blog"}
-        </Link>
-        <p className="eyebrow">404</p>
-        <h1>{isZh ? "找不到文章" : "Post not found"}</h1>
-        <p>{isZh ? "您造訪的文章不存在或已移除。" : "The article you are looking for does not exist."}</p>
+      <div className="blog-container blog-shell-container">
+        <div className="blog-topbar">
+          <SiteMetaBar linkHome />
+        </div>
+        <div className="blog-empty">
+          <Link to="/blog" className="blog-back-link">
+            <span className="blog-back-arrow" aria-hidden="true">←</span>
+            <span>{isZh ? "部落格" : "Blog"}</span>
+          </Link>
+          <p className="eyebrow">404</p>
+          <h1>{t("blog.notFoundTitle")}</h1>
+          <p>{t("blog.notFoundDescription")}</p>
+        </div>
+        <SiteFooter className="blog-footer" />
       </div>
     );
   }
 
-  // Match the language of the actual post content (so English-only fallback posts use English UI and lang)
   const displayLanguage: "en" | "zh-TW" = post.metadata.lang === "zh-TW" ? "zh-TW" : "en";
-  const dateLocale = displayLanguage === "zh-TW" ? zhTW : enUS;
-  const copy = displayLanguage === "zh-TW"
-    ? { back: "← 回到首頁", eyebrow: "文章", blogTitle: "部落格" }
-    : { back: "← Back to Home", eyebrow: "WRITING", blogTitle: "Blog" };
+  const isZh = displayLanguage === "zh-TW";
+  const dateLocale = isZh ? zhTW : enUS;
   const formattedDate = format(parseISO(post.metadata.date), "PPP", { locale: dateLocale });
 
   const components = {
@@ -77,27 +95,73 @@ export default function BlogPostView() {
   const PostContent = post.Component;
 
   return (
-    <article className="blog-post blog-container" lang={displayLanguage}>
-      <header className="blog-post-header">
-        <Link to="/blog" className="blog-back-link">{copy.back}</Link>
-        <p className="eyebrow">{copy.eyebrow}</p>
-        <h1>{post.metadata.title}</h1>
-
-        {post.metadata.subtitle && <p className="blog-post-subtitle">{post.metadata.subtitle}</p>}
-
-        <div className="blog-post-meta">
-          <time dateTime={post.metadata.date}>{formattedDate}</time>
-          <div className="blog-tags">
-            {post.metadata.tags?.map((tag) => <span key={tag}>#{tag}</span>)}
-          </div>
-        </div>
-      </header>
-
-      <div className="blog-prose">
-        <PostContent components={components} />
+    <div className="blog-container blog-shell-container">
+      <div className="blog-topbar">
+        <SiteMetaBar linkHome />
       </div>
 
-      <Link to="/blog" className="blog-end-link">{copy.blogTitle} <FiArrowUpRight /></Link>
-    </article>
+      <article className="blog-post" lang={displayLanguage}>
+        <div className="blog-post-column">
+          <motion.header
+            className="blog-post-header"
+            initial={prefersReducedMotion ? false : { opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: prefersReducedMotion ? 0 : 0.42, ease: [0.22, 1, 0.36, 1] }}
+          >
+            <Link to="/blog" className="blog-back-link">
+              <span className="blog-back-arrow" aria-hidden="true">←</span>
+              <span>{isZh ? "部落格" : "Blog"}</span>
+            </Link>
+
+            <p className="eyebrow">{isZh ? "文章" : "WRITING"}</p>
+            <h1>{post.metadata.title}</h1>
+
+            {post.metadata.subtitle && (
+              <p className="blog-post-subtitle">{post.metadata.subtitle}</p>
+            )}
+
+            <div className="blog-post-meta">
+              <time dateTime={post.metadata.date}>{formattedDate}</time>
+              {post.metadata.tags && post.metadata.tags.length > 0 && (
+                <div className="blog-post-tags">
+                  {post.metadata.tags.map((tag) => (
+                    <span key={tag}>#{tag}</span>
+                  ))}
+                </div>
+              )}
+            </div>
+          </motion.header>
+
+          <motion.div
+            className="blog-prose"
+            initial={prefersReducedMotion ? false : { opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={{
+              duration: prefersReducedMotion ? 0 : 0.42,
+              delay: prefersReducedMotion ? 0 : 0.06,
+              ease: "easeOut",
+            }}
+          >
+            <PostContent components={components} />
+          </motion.div>
+
+          <div className="blog-post-actions">
+            <Link to="/blog" className="blog-back-link">
+              <span className="blog-back-arrow" aria-hidden="true">←</span>
+              <span>{isZh ? "回到部落格" : "Back to Blog"}</span>
+            </Link>
+            <button
+              type="button"
+              className={`blog-action-link${copiedLink ? " is-copied" : ""}`}
+              onClick={() => void handleCopyLink()}
+            >
+              {copiedLink ? (isZh ? "已複製連結" : "Link copied") : (isZh ? "複製連結" : "Copy link")}
+            </button>
+          </div>
+        </div>
+      </article>
+
+      <SiteFooter className="blog-footer" />
+    </div>
   );
 }

@@ -5,6 +5,7 @@ import ClientProviders from "@/components/client_providers";
 import CorePortfolio from "@/components/core_portfolio";
 import BlogList from "@/components/blog_list";
 import BlogPostView from "@/components/blog_post_view";
+import { SiteFooter, SiteMetaBar } from "@/components/site_shell";
 
 const HOME_TITLE = "Von Breznev A. Mendres · Computer Science & Software";
 
@@ -67,13 +68,19 @@ export function NotFoundPage() {
 
   return (
     <main className="blog-route">
-      <div className="blog-empty blog-container">
-        <Link to="/" className="blog-back-link">
-          {isZh ? "← 回到首頁" : "← Back to Home"}
-        </Link>
-        <p className="eyebrow">404</p>
-        <h1>{isZh ? "找不到頁面" : "Page not found"}</h1>
-        <p>{isZh ? "您造訪的頁面不存在或已移除。" : "The page you are looking for does not exist."}</p>
+      <div className="blog-container blog-shell-container">
+        <div className="blog-topbar">
+          <SiteMetaBar linkHome />
+        </div>
+        <div className="blog-empty">
+          <Link to="/" className="blog-back-link">
+            {isZh ? "← 回到首頁" : "← Back to Home"}
+          </Link>
+          <p className="eyebrow">404</p>
+          <h1>{isZh ? "找不到頁面" : "Page not found"}</h1>
+          <p>{isZh ? "您造訪的頁面不存在或已移除。" : "The page you are looking for does not exist."}</p>
+        </div>
+        <SiteFooter className="blog-footer" />
       </div>
     </main>
   );

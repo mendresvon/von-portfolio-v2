@@ -2,11 +2,24 @@
   "blog": {
     "title": "Blog",
     "back": "← Back to Home",
+    "allWriting": "← All Writing",
+    "allWritingLabel": "All Writing",
+    "homeLabel": "Home",
+    "topLabel": "Top",
+    "copyLink": "Copy link",
+    "linkCopied": "Link copied",
+    "minRead": "{{count}} min read",
+    "articleCount_one": "{{count}} ARTICLE",
+    "articleCount_other": "{{count}} ARTICLES",
+    "authorName": "Von Breznev A. Mendres",
     "intro": "Notes on software engineering, creative AI, and building useful things with care.",
     "read": "Read article",
     "emptyTitle": "No posts yet",
     "empty": "Stay tuned for upcoming articles.",
-    "eyebrow": "WRITING"
+    "eyebrow": "WRITING",
+    "notFoundTitle": "Post not found",
+    "notFoundDescription": "The article you are looking for does not exist.",
+    "dockAriaLabel": "Blog navigation"
   },
   "experience": {
     "jobs": [

@@ -2,11 +2,25 @@
   "blog": {
     "title": "部落格",
     "back": "← 回到首頁",
+    "allWriting": "← 所有文章",
+    "allWritingLabel": "所有文章",
+    "homeLabel": "首頁",
+    "topLabel": "頂端",
+    "copyLink": "複製連結",
+    "linkCopied": "已複製連結",
+    "minRead": "約 {{count}} 分鐘閱讀",
+    "articleCount": "{{count}} 篇文章",
+    "articleCount_one": "{{count}} 篇文章",
+    "articleCount_other": "{{count}} 篇文章",
+    "authorName": "馬盛中",
     "intro": "記錄軟體工程、創意 AI，以及如何用心打造實用作品。",
     "read": "閱讀文章",
     "emptyTitle": "目前還沒有文章",
     "empty": "敬請期待即將發表的文章。",
-    "eyebrow": "文章"
+    "eyebrow": "文章",
+    "notFoundTitle": "找不到文章",
+    "notFoundDescription": "您造訪的文章不存在或已移除。",
+    "dockAriaLabel": "部落格導覽"
   },
   "experience": {
     "jobs": [
