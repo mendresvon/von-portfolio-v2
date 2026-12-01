@@ -1,6 +1,8 @@
 import { Link } from "react-router";
 import { FormEvent, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { motion, useReducedMotion, type Variants } from "framer-motion";
+import { format, parseISO } from "date-fns";
+import { enUS, zhTW } from "date-fns/locale";
 import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 import { FaCheck, FaGithub, FaInstagram, FaLinkedin } from "react-icons/fa";
@@ -10,9 +12,11 @@ import {
   FiArrowUpRight,
   FiBookOpen,
   FiBriefcase,
+  FiChevronDown,
   FiCpu,
   FiCopy,
   FiDownload,
+  FiEdit3,
   FiGlobe,
   FiGrid,
   FiHome,
@@ -20,6 +24,8 @@ import {
   FiFolder,
   FiMail,
 } from "react-icons/fi";
+import { SiteFooter, SiteMetaBar } from "@/components/site_shell";
+import { getAllPosts } from "@/lib/blog";
 import {
   SiClaude,
   SiDocker,
@@ -168,6 +174,24 @@ const reveal: Variants = {
 const pictureReveal: Variants = {
   hidden: { opacity: 0 },
   visible: { opacity: 1, transition: { duration: 0.65, ease: "easeOut" } },
+};
+
+const heroContainer: Variants = {
+  hidden: {},
+  visible: {
+    transition: {
+      staggerChildren: 0.04,
+    },
+  },
+};
+
+const heroItem: Variants = {
+  hidden: { opacity: 0, y: 12 },
+  visible: {
+    opacity: 1,
+    y: 0,
+    transition: { duration: 0.45, ease: "easeOut" },
+  },
 };
 
 const awards = [
@@ -357,30 +381,60 @@ export default function CorePortfolio() {
   const prefersReducedMotion = useReducedMotion();
   // false during SSR and hydration, true once running on the client
   const isMounted = useSyncExternalStore(subscribeNoop, () => true, () => false);
-  const [time, setTime] = useState("--:--:-- GMT+8");
   const [copied, setCopied] = useState(false);
+  const [activeSection, setActiveSection] = useState("top");
   const [formState, setFormState] = useState<"idle" | "sending" | "sent" | "mailto" | "error">("idle");
 
   useEffect(() => {
-    const updateTime = () => {
-      setTime(
-        new Intl.DateTimeFormat("en-US", {
-          timeZone: "Asia/Taipei",
-          hour: "2-digit",
-          minute: "2-digit",
-          second: "2-digit",
-          hour12: false,
-        }).format(new Date()) + " GMT+8",
-      );
+    const sectionIds = [
+      "top",
+      "work",
+      "research",
+      "favorite-projects",
+      "stack",
+      "awards",
+      "experience",
+      "qualifications",
+      "writing",
+      "contact",
+    ];
+    const pickActiveSection = () => {
+      if (window.scrollY < 160) {
+        setActiveSection("top");
+        return;
+      }
+
+      const nearBottom =
+        window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 40;
+      if (nearBottom) {
+        setActiveSection(sectionIds[sectionIds.length - 1]);
+        return;
+      }
+
+      const activationOffset = 140;
+      let current = "top";
+      for (const id of sectionIds) {
+        const element = document.getElementById(id);
+        if (!element) continue;
+        if (element.getBoundingClientRect().top <= activationOffset) {
+          current = id;
+        }
+      }
+      setActiveSection(current);
     };
 
-    updateTime();
-    const interval = window.setInterval(updateTime, 1000);
-    return () => window.clearInterval(interval);
+    pickActiveSection();
+    window.addEventListener("scroll", pickActiveSection, { passive: true });
+    window.addEventListener("resize", pickActiveSection, { passive: true });
+    return () => {
+      window.removeEventListener("scroll", pickActiveSection);
+      window.removeEventListener("resize", pickActiveSection);
+    };
   }, []);
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.metaKey || event.ctrlKey || event.altKey) return;
       const target = event.target as HTMLElement;
       if (event.key.toLowerCase() !== "c" || ["INPUT", "TEXTAREA"].includes(target.tagName)) return;
       void copyEmail();
@@ -393,14 +447,12 @@ export default function CorePortfolio() {
   const isZh = isMounted && i18n.language.startsWith("zh");
   const copy = isZh
     ? {
-        language: "語言",
         primaryNavigation: "主要導覽",
         available: "目前開放工作機會",
         socialLinks: "社群連結",
         resume: "履歷",
         resumeUrl: "https://flowcv.com/resume/ssm0jmh53m3h",
         name: "馬盛中",
-        established: "始於 2004",
         altName: "Von Breznev A. Mendres",
         altNameLang: "en",
         mailSubject: "作品集留言，來自",
@@ -429,10 +481,8 @@ export default function CorePortfolio() {
         contactMessage: "訊息",
         sending: "傳送中…",
         error: "發生錯誤",
-        enterHint: "或按下 ↵ Enter 傳送",
-        backToTop: "回到頂端 ↑",
+        enterHint: "或按下 ⌘/Ctrl + ↵ 傳送",
         copied: "已複製",
-        basedIn: "現居臺南，臺灣",
         introRole: "資訊工程 · 軟體 · AI 研究",
         introLead: "嗨，我是 Von，一名來自菲律賓、目前在臺灣求學的資訊工程學生。",
         intro: "我來到臺灣時完全不會說中文。現在，我所有課程都以中文授課，並在全中文授課的資訊工程系中排名第一。",
@@ -460,7 +510,9 @@ export default function CorePortfolio() {
         leadership: "領導與服務",
         outside: "螢幕之外",
         outsideIntro: "在臺南生活，意味著學習、教學、服務，也和一群用心的夥伴一起打造 SafetyLink。",
-        writing: "文章",
+        writing: "部落格",
+        writingIntro: "記錄軟體工程、創意 AI，以及打造實用作品的思考。",
+        viewAllWriting: "查看所有文章",
         contact: "聯絡方式",
         contactIntro: "你可以使用表單，或透過下方連結聯絡我。",
         send: "傳送訊息",
@@ -468,14 +520,12 @@ export default function CorePortfolio() {
         mailOpened: "已開啟你的郵件程式，請從那裡寄出。",
       }
     : {
-        language: "LANGUAGE",
         primaryNavigation: "Primary navigation",
         available: "Available for opportunities",
         socialLinks: "Social links",
         resume: "Resume",
         resumeUrl: "https://flowcv.com/resume/p9w1ulfwwo8r",
         name: "Von Breznev A. Mendres",
-        established: "EST. 2004",
         altName: "馬盛中",
         altNameLang: "zh-TW",
         mailSubject: "Portfolio message from",
@@ -504,10 +554,8 @@ export default function CorePortfolio() {
         contactMessage: "Message",
         sending: "Sending…",
         error: "Something went wrong",
-        enterHint: "or ↵ Enter to send",
-        backToTop: "Back to top ↑",
+        enterHint: "or ⌘/Ctrl + ↵ to send",
         copied: "Copied",
-        basedIn: "BASED IN TAINAN, TAIWAN",
         introRole: "Computer Science · Software · AI Research",
         introLead: "Hey, I'm Von. A computer science student from the Philippines 🇵🇭, currently studying in Taiwan 🇹🇼.",
         intro: "I came to Taiwan without speaking the language. Today, I take all my classes in Mandarin and rank #1 in an all-Mandarin CS program.",
@@ -527,16 +575,18 @@ export default function CorePortfolio() {
         experience: "EXPERIENCE",
         experienceTitle: "Work Experience",
         experienceIntro: "Alongside AI research, a top-performing academic record, and community responsibilities, I work part-time to fully fund my studies and support myself.",
-        qualifications: "EDUCATION & CERTIFICATIONS",
+        qualifications: "Education & Certifications",
         qualificationsIntro: "Alongside my coursework, I actively pursue learning beyond school through independent study, certifications, and hands-on projects.",
-        stack: "STACK",
+        stack: "Stack",
         stackIntro: "Tools and technologies I use across research, software development, and daily work.",
-        awards: "AWARDS",
-        leadership: "LEADERSHIP & SERVICE",
+        awards: "Awards",
+        leadership: "Leadership & Service",
         outside: "OUTSIDE THE SCREEN",
         outsideIntro: "Life in Tainan means studying, teaching, serving, and building SafetyLink with a thoughtful team.",
-        writing: "WRITING",
-        contact: "CONTACT",
+        writing: "Blog",
+        writingIntro: "Notes on software engineering, creative AI, and building useful things.",
+        viewAllWriting: "View all posts",
+        contact: "Contact",
         contactIntro: "You can contact me using the form or via the links below.",
         send: "Send message",
         sent: "Message sent. Thanks for reaching out.",
@@ -552,8 +602,22 @@ export default function CorePortfolio() {
     { href: "#awards", label: copy.awards, Icon: FiAward },
     { href: "#experience", label: copy.experienceTitle, Icon: FiBriefcase },
     { href: "#qualifications", label: copy.qualifications, Icon: FiBookOpen },
+    { href: "#writing", label: copy.writing, Icon: FiEdit3 },
     { href: "#contact", label: copy.contact, Icon: FiMail },
   ];
+
+  const latestPosts = useMemo(() => {
+    const allPosts = getAllPosts();
+    const targetLang = isZh ? "zh-TW" : "en";
+    const localized = allPosts.filter((post) => post.lang === targetLang);
+    const localizedSlugs = new Set(localized.map((post) => post.slug));
+    return [
+      ...localized,
+      ...allPosts.filter((post) => post.lang === "en" && !localizedSlugs.has(post.slug)),
+    ]
+      .sort((a, b) => (a.date < b.date ? 1 : -1))
+      .slice(0, 3);
+  }, [isZh]);
 
   const researchItems = isZh
     ? [
@@ -595,6 +659,7 @@ export default function CorePortfolio() {
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (formState === "sending") return;
     setFormState("sending");
     const form = event.currentTarget;
     const data = new FormData(form);
@@ -625,51 +690,42 @@ export default function CorePortfolio() {
     <main className="portfolio-page">
       <div className="portfolio-container">
         <header className="portfolio-header" id="top">
-          <div className="meta-row">
-            <span>{copy.established}</span>
-            <div className="meta-right">
-              <span className="meta-time">
-                <span className="time-dot" aria-hidden="true" />
-                {time}
-              </span>
-              <div className="language-control" aria-label={copy.language}>
-                <span className="language-label">{copy.language}</span>
-                <button type="button" className={!isZh ? "active" : ""} onClick={() => i18n.changeLanguage("en")}>EN</button>
-                <span>/</span>
-                <button type="button" className={isZh ? "active" : ""} onClick={() => i18n.changeLanguage("zh-TW")}>繁中</button>
-              </div>
-            </div>
-          </div>
+          <SiteMetaBar />
 
-          <div className="intro-block">
-            <div className="profile-frame">
+          <motion.div
+            className="intro-block"
+            initial={prefersReducedMotion ? false : "hidden"}
+            animate="visible"
+            variants={prefersReducedMotion ? undefined : heroContainer}
+          >
+            <motion.div className="profile-frame" variants={prefersReducedMotion ? undefined : heroItem}>
               <img src="/profile.jpg" alt={copy.name} className="w-full h-full object-cover" />
               <span className="online-dot" aria-label={copy.available} />
-            </div>
-            <div className="intro-name-row">
+            </motion.div>
+            <motion.div className="intro-name-row" variants={prefersReducedMotion ? undefined : heroItem}>
               <h1>
                 <span className="intro-name-main">{copy.name}</span>{" "}
                 <span className="verified-mark" role="img" aria-label="Meta Verified" title="Meta Verified"><FaCheck aria-hidden="true" /></span>{" "}
                 <span className="intro-name-alt" lang={copy.altNameLang}>{copy.altName}</span>
               </h1>
-            </div>
-            <p className="intro-role">{copy.introRole}</p>
-            <p className="intro-copy intro-lead">{copy.introLead}</p>
-            <p className="intro-copy">{copy.intro}</p>
+            </motion.div>
+            <motion.p className="intro-role" variants={prefersReducedMotion ? undefined : heroItem}>{copy.introRole}</motion.p>
+            <motion.p className="intro-copy intro-lead" variants={prefersReducedMotion ? undefined : heroItem}>{copy.introLead}</motion.p>
+            <motion.p className="intro-copy" variants={prefersReducedMotion ? undefined : heroItem}>{copy.intro}</motion.p>
 
-            <div className="intro-actions">
+            <motion.div className="intro-actions" variants={prefersReducedMotion ? undefined : heroItem}>
               <div className="social-links" aria-label={copy.socialLinks}>
-                <a href="https://github.com/mendresvon" target="_blank" rel="noreferrer">GitHub <FiArrowUpRight /></a>
-                <a href="https://www.linkedin.com/in/vonmendres/" target="_blank" rel="noreferrer">LinkedIn <FiArrowUpRight /></a>
-                <Link to="/blog">{copy.personalBlog} <FiBookOpen /></Link>
-                <a href={copy.resumeUrl} target="_blank" rel="noreferrer">{copy.resume} <FiDownload /></a>
+                <a href="https://github.com/mendresvon" target="_blank" rel="noreferrer">GitHub <FiArrowUpRight aria-hidden="true" /></a>
+                <a href="https://www.linkedin.com/in/vonmendres/" target="_blank" rel="noreferrer">LinkedIn <FiArrowUpRight aria-hidden="true" /></a>
+                <Link to="/blog" className="link-blog">{copy.personalBlog} <FiBookOpen aria-hidden="true" /></Link>
+                <a href={copy.resumeUrl} target="_blank" rel="noreferrer" className="link-download">{copy.resume} <FiDownload aria-hidden="true" /></a>
               </div>
-              <button type="button" className="copy-link" onClick={() => void copyEmail()}>
+              <button type="button" className={`copy-link${copied ? " is-copied" : ""}`} onClick={() => void copyEmail()}>
                 {copied ? <FaCheck aria-hidden="true" /> : <FiCopy aria-hidden="true" />}
                 {copied ? copy.copied : copy.emailHint}
               </button>
-            </div>
-          </div>
+            </motion.div>
+          </motion.div>
 
           <div className="picture-strip" aria-label={copy.picturesTitle}>
             {featuredPictures.map((picture, index) => (
@@ -693,12 +749,35 @@ export default function CorePortfolio() {
         </header>
 
         <nav className="inspiration-nav" aria-label={copy.primaryNavigation}>
-          {navItems.map(({ href, label, Icon }) => (
-            <a href={href} key={href} aria-label={label}>
-              <Icon aria-hidden="true" />
-              <span className="inspiration-nav-tooltip" aria-hidden="true">{label}</span>
-            </a>
-          ))}
+          {navItems.map(({ href, label, Icon }) => {
+            const sectionId = href.slice(1);
+            const isActive = activeSection === sectionId;
+            return (
+              <a
+                href={href}
+                key={href}
+                aria-label={label}
+                aria-current={isActive ? "true" : undefined}
+                className={isActive ? "is-active" : undefined}
+                onClick={() => setActiveSection(sectionId)}
+              >
+                {isActive && (
+                  <motion.span
+                    layoutId="dock-active-pill"
+                    className="inspiration-nav-active"
+                    transition={
+                      prefersReducedMotion
+                        ? { duration: 0.01 }
+                        : { type: "spring", stiffness: 460, damping: 34 }
+                    }
+                    aria-hidden="true"
+                  />
+                )}
+                <Icon aria-hidden="true" />
+                <span className="inspiration-nav-tooltip" aria-hidden="true">{label}</span>
+              </a>
+            );
+          })}
         </nav>
 
         <section className="portfolio-section work-section" id="work">
@@ -764,7 +843,6 @@ export default function CorePortfolio() {
                   viewport={{ once: true, amount: 0.16 }}
                   variants={reveal}
                   transition={{ delay: index * 0.08 }}
-                  whileHover={prefersReducedMotion ? undefined : { y: -7 }}
                 >
                   <div className="project-media">
                     <img src={project.imageUrl} alt={project.title + " " + copy.projectImageAlt} className="w-full h-full object-cover" loading="lazy" />
@@ -855,7 +933,10 @@ export default function CorePortfolio() {
                   <span className="experience-period">{isZh ? job.period.replace("Oct", "10月").replace("Jan", "1月").replace("Present", "至今") : job.period}</span>
                   <span className="experience-marker" aria-hidden="true"><span>{String(index + 1).padStart(2, "0")}</span></span>
                   <span className="experience-summary-copy">
-                    <span className="experience-role">{job.role}</span>
+                    <span className="experience-role">
+                      {job.role}
+                      <FiChevronDown className="experience-chevron" aria-hidden="true" />
+                    </span>
                     <span className="experience-company">{job.company}</span>
                   </span>
                 </summary>
@@ -903,6 +984,42 @@ export default function CorePortfolio() {
 
         </section>
 
+        <section className="portfolio-section writing-section" id="writing">
+          <motion.div className="section-intro" initial="hidden" whileInView="visible" viewport={{ once: true, amount: 0.2 }} variants={reveal}>
+            <h2>{copy.writing}</h2>
+            <div className="writing-intro-side">
+              <p>{copy.writingIntro}</p>
+              <Link to="/blog" className="writing-all-link">
+                {copy.viewAllWriting} <FiArrowUpRight aria-hidden="true" />
+              </Link>
+            </div>
+          </motion.div>
+
+          <div className="writing-list">
+            {latestPosts.map((post) => {
+              const dateLocale = isZh ? zhTW : enUS;
+              const formattedDate = post.date
+                ? isZh
+                  ? format(parseISO(post.date), "yyyy年M月d日", { locale: dateLocale })
+                  : format(parseISO(post.date), "MMM dd, yyyy", { locale: dateLocale })
+                : "";
+
+              return (
+                <Link key={`${post.lang}-${post.slug}`} to={`/blog/${post.slug}`} className="writing-row">
+                  <span>
+                    <time dateTime={post.date}>{formattedDate}</time>
+                  </span>
+                  <div>
+                    <h3>{post.title}</h3>
+                    <p>{post.subtitle || post.description}</p>
+                  </div>
+                  <FiArrowUpRight aria-hidden="true" />
+                </Link>
+              );
+            })}
+          </div>
+        </section>
+
         <section className="portfolio-section contact-section" id="contact">
           <motion.div className="section-intro" initial="hidden" whileInView="visible" viewport={{ once: true, amount: 0.2 }} variants={reveal}>
             <h2>{copy.contact}</h2>
@@ -920,7 +1037,24 @@ export default function CorePortfolio() {
                 <span>{copy.contactEmail}</span>
               </label>
               <label className="contact-field contact-message-field">
-                <textarea name="message" placeholder=" " rows={4} required />
+                <textarea
+                  name="message"
+                  placeholder=" "
+                  rows={4}
+                  required
+                  onKeyDown={(event) => {
+                    if (
+                      (event.metaKey || event.ctrlKey) &&
+                      event.key === "Enter" &&
+                      !event.repeat &&
+                      !event.nativeEvent.isComposing &&
+                      formState !== "sending"
+                    ) {
+                      event.preventDefault();
+                      event.currentTarget.form?.requestSubmit();
+                    }
+                  }}
+                />
                 <span>{copy.contactMessage}</span>
               </label>
             </div>
@@ -935,8 +1069,10 @@ export default function CorePortfolio() {
           <div className="contact-links-list">
             <button type="button" className="contact-link-row" onClick={() => void copyEmail()}>
               <span className="contact-link-name"><FiMail aria-hidden="true" /> {copy.contactEmail}</span>
-              <span className="contact-link-value">{email}</span>
-              <FiCopy aria-hidden="true" />
+              <span className={`contact-link-value${copied ? " is-copied" : ""}`}>
+                {copied ? (isZh ? "已複製 ✓" : "Copied ✓") : email}
+              </span>
+              {copied ? <FaCheck aria-hidden="true" /> : <FiCopy aria-hidden="true" />}
             </button>
             <a className="contact-link-row" href="https://github.com/mendresvon" target="_blank" rel="noreferrer">
               <span className="contact-link-name"><FaGithub aria-hidden="true" /> GitHub</span>
@@ -961,11 +1097,7 @@ export default function CorePortfolio() {
           </div>
         </section>
 
-        <footer className="portfolio-footer">
-          <span>© {new Date().getFullYear()} Von Breznev A. Mendres</span>
-          <span>{copy.basedIn}</span>
-          <a href="#top">{copy.backToTop}</a>
-        </footer>
+        <SiteFooter />
       </div>
     </main>
   );
