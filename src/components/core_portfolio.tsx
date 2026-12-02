@@ -511,7 +511,6 @@ export default function CorePortfolio() {
         outside: "螢幕之外",
         outsideIntro: "在臺南生活，意味著學習、教學、服務，也和一群用心的夥伴一起打造 SafetyLink。",
         writing: "部落格",
-        writingIntro: "記錄軟體工程、創意 AI，以及打造實用作品的思考。",
         viewAllWriting: "查看所有文章",
         contact: "聯絡方式",
         contactIntro: "你可以使用表單，或透過下方連結聯絡我。",
@@ -584,7 +583,6 @@ export default function CorePortfolio() {
         outside: "OUTSIDE THE SCREEN",
         outsideIntro: "Life in Tainan means studying, teaching, serving, and building SafetyLink with a thoughtful team.",
         writing: "Blog",
-        writingIntro: "Notes on software engineering, creative AI, and building useful things.",
         viewAllWriting: "View all posts",
         contact: "Contact",
         contactIntro: "You can contact me using the form or via the links below.",
@@ -988,7 +986,6 @@ export default function CorePortfolio() {
           <motion.div className="section-intro" initial="hidden" whileInView="visible" viewport={{ once: true, amount: 0.2 }} variants={reveal}>
             <h2>{copy.writing}</h2>
             <div className="writing-intro-side">
-              <p>{copy.writingIntro}</p>
               <Link to="/blog" className="writing-all-link">
                 {copy.viewAllWriting} <FiArrowUpRight aria-hidden="true" />
               </Link>
