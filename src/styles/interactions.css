@@ -338,15 +338,7 @@ textarea:focus-visible {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 14px;
-}
-
-.writing-intro-side > p {
-  max-width: 365px;
-  margin: 27px 0 0;
-  color: var(--muted);
-  font-size: 0.96rem;
-  line-height: 1.6;
+  margin-top: 27px;
 }
 
 .writing-all-link {
@@ -460,7 +452,7 @@ button.contact-link-row:hover > svg {
 }
 
 @media (max-width: 740px) {
-  .writing-intro-side > p {
+  .writing-intro-side {
     margin-top: 0;
   }
 
