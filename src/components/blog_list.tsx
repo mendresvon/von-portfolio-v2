@@ -49,7 +49,6 @@ export default function BlogList() {
           </Link>
           <p className="eyebrow">{t("blog.eyebrow")}</p>
           <h1>{t("blog.title")}</h1>
-          <p className="blog-index-intro">{t("blog.intro")}</p>
         </header>
 
         {featuredPost ? (
