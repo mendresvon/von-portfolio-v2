@@ -1,24 +1,11 @@
 {
   "blog": {
     "title": "Blog",
-    "back": "← Back to Home",
-    "allWriting": "← All Writing",
-    "allWritingLabel": "All Writing",
-    "homeLabel": "Home",
-    "topLabel": "Top",
-    "copyLink": "Copy link",
-    "linkCopied": "Link copied",
-    "minRead": "{{count}} min read",
-    "articleCount_one": "{{count}} ARTICLE",
-    "articleCount_other": "{{count}} ARTICLES",
-    "authorName": "Von Breznev A. Mendres",
-    "read": "Read article",
     "emptyTitle": "No posts yet",
     "empty": "Stay tuned for upcoming articles.",
     "eyebrow": "WRITING",
     "notFoundTitle": "Post not found",
-    "notFoundDescription": "The article you are looking for does not exist.",
-    "dockAriaLabel": "Blog navigation"
+    "notFoundDescription": "The article you are looking for does not exist."
   },
   "experience": {
     "jobs": [

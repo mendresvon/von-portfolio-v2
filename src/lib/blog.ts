@@ -1,5 +1,8 @@
 import type { ComponentType } from "react";
 import type { MDXProps } from "mdx/types";
+import { format, parseISO } from "date-fns";
+import { enUS, zhTW } from "date-fns/locale";
+import type { SupportedLanguage } from "@/i18n";
 
 export interface PostMetadata {
   slug: string;
@@ -9,7 +12,7 @@ export interface PostMetadata {
   description: string;
   image?: string;
   tags?: string[];
-  lang: string;
+  lang: SupportedLanguage;
 }
 
 export interface PostEntry {
@@ -39,7 +42,7 @@ const allEntries: PostEntry[] = Object.entries(postModules).flatMap(
       {
         metadata: {
           slug,
-          lang,
+          lang: lang as SupportedLanguage,
           title: String(data.title ?? slug),
           subtitle: data.subtitle ? String(data.subtitle) : undefined,
           date: String(data.date ?? ""),
@@ -59,7 +62,18 @@ export function getAllPosts(): PostMetadata[] {
     .sort((a, b) => (a.date < b.date ? 1 : -1));
 }
 
-export function getPostBySlug(slug: string, lang: string): PostEntry | null {
+export function getPostsForLanguage(lang: SupportedLanguage): PostMetadata[] {
+  const allPosts = getAllPosts();
+  const localized = allPosts.filter((post) => post.lang === lang);
+  const localizedSlugs = new Set(localized.map((post) => post.slug));
+
+  return [
+    ...localized,
+    ...allPosts.filter((post) => post.lang === "en" && !localizedSlugs.has(post.slug)),
+  ].sort((a, b) => (a.date < b.date ? 1 : -1));
+}
+
+export function getPostBySlug(slug: string, lang: SupportedLanguage): PostEntry | null {
   const exact = allEntries.find(
     (entry) => entry.metadata.slug === slug && entry.metadata.lang === lang,
   );
@@ -72,4 +86,23 @@ export function getPostBySlug(slug: string, lang: string): PostEntry | null {
     allEntries.find((entry) => entry.metadata.slug === slug) ??
     null
   );
+}
+
+export function formatPostDate(
+  date: string,
+  lang: SupportedLanguage,
+  style: "short" | "long" | "full" = "long",
+): string {
+  if (!date) return "";
+  const parsed = parseISO(date);
+  const isZh = lang === "zh-TW";
+  const locale = isZh ? zhTW : enUS;
+
+  if (style === "full") {
+    return format(parsed, "PPP", { locale });
+  }
+  if (isZh) {
+    return format(parsed, "yyyy年M月d日", { locale });
+  }
+  return format(parsed, style === "short" ? "MMM dd, yyyy" : "MMMM d, yyyy", { locale });
 }
