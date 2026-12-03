@@ -1,7 +1,12 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { Fragment, useEffect, useState, type ReactNode } from "react";
 import { Link } from "react-router";
 import { motion, useReducedMotion } from "framer-motion";
-import { useLanguage } from "@/i18n";
+import { useLanguage, type SupportedLanguage } from "@/i18n";
+
+const LANGUAGES: { code: SupportedLanguage; label: string }[] = [
+  { code: "en", label: "EN" },
+  { code: "zh-TW", label: "繁中" },
+];
 
 function useTaipeiTime() {
   const [time, setTime] = useState("--:--:-- GMT+8");
@@ -27,12 +32,8 @@ function useTaipeiTime() {
   return time;
 }
 
-interface SiteMetaBarProps {
-  linkHome?: boolean;
-}
-
-export function SiteMetaBar({ linkHome = false }: SiteMetaBarProps) {
-  const { isZh, setLanguage } = useLanguage();
+export function SiteMetaBar({ linkHome = false }: { linkHome?: boolean }) {
+  const { lang, isZh, setLanguage } = useLanguage();
   const prefersReducedMotion = useReducedMotion();
   const time = useTaipeiTime();
 
@@ -60,55 +61,39 @@ export function SiteMetaBar({ linkHome = false }: SiteMetaBarProps) {
         </span>
         <div className="language-control" role="group" aria-label={languageLabel}>
           <span className="language-label">{languageLabel}</span>
-          <button
-            type="button"
-            className={!isZh ? "active" : ""}
-            aria-pressed={!isZh}
-            onClick={() => void setLanguage("en")}
-          >
-            {!isZh && (
-              <motion.span
-                layoutId="lang-pill-active"
-                className="language-active-bg"
-                transition={pillTransition}
-                aria-hidden="true"
-              />
-            )}
-            <span className="language-btn-text">EN</span>
-          </button>
-          <span className="language-slash" aria-hidden="true">/</span>
-          <button
-            type="button"
-            className={isZh ? "active" : ""}
-            aria-pressed={isZh}
-            onClick={() => void setLanguage("zh-TW")}
-          >
-            {isZh && (
-              <motion.span
-                layoutId="lang-pill-active"
-                className="language-active-bg"
-                transition={pillTransition}
-                aria-hidden="true"
-              />
-            )}
-            <span className="language-btn-text">繁中</span>
-          </button>
+          {LANGUAGES.map(({ code, label }, index) => {
+            const isActive = lang === code;
+            return (
+              <Fragment key={code}>
+                {index > 0 && <span className="language-slash" aria-hidden="true">/</span>}
+                <button
+                  type="button"
+                  className={isActive ? "active" : ""}
+                  aria-pressed={isActive}
+                  onClick={() => void setLanguage(code)}
+                >
+                  {isActive && (
+                    <motion.span
+                      layoutId="lang-pill-active"
+                      className="language-active-bg"
+                      transition={pillTransition}
+                      aria-hidden="true"
+                    />
+                  )}
+                  <span className="language-btn-text">{label}</span>
+                </button>
+              </Fragment>
+            );
+          })}
         </div>
       </div>
     </div>
   );
 }
 
-interface SiteFooterProps {
-  className?: string;
-}
-
-export function SiteFooter({ className = "" }: SiteFooterProps) {
+export function SiteFooter({ className = "" }: { className?: string }) {
   const { isZh } = useLanguage();
   const prefersReducedMotion = useReducedMotion();
-
-  const basedIn = isZh ? "現居臺南，臺灣" : "BASED IN TAINAN, TAIWAN";
-  const backToTop = isZh ? "回到頂端 ↑" : "Back to top ↑";
 
   const scrollToTop = () => {
     window.scrollTo({
@@ -120,9 +105,9 @@ export function SiteFooter({ className = "" }: SiteFooterProps) {
   return (
     <footer className={`portfolio-footer${className ? ` ${className}` : ""}`}>
       <span>© {new Date().getFullYear()} Von Breznev A. Mendres</span>
-      <span>{basedIn}</span>
+      <span>{isZh ? "現居臺南，臺灣" : "BASED IN TAINAN, TAIWAN"}</span>
       <button type="button" className="footer-top-button" onClick={scrollToTop}>
-        {backToTop}
+        {isZh ? "回到頂端 ↑" : "Back to top ↑"}
       </button>
     </footer>
   );

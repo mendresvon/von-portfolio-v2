@@ -1,12 +1,16 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router";
 import { motion, useReducedMotion } from "framer-motion";
+import { useTranslation } from "react-i18next";
 import { FiArrowUpRight } from "react-icons/fi";
+import { useLanguage } from "@/i18n";
 import {
+  getPortfolioCopy,
+  getProjectData,
   getResearchItems,
   reveal,
-  type PortfolioCopy,
-  type Project,
+  revealProps,
+  SOCIAL_LINKS,
 } from "@/data/portfolio";
 
 const NEURON_NODES = [
@@ -26,22 +30,21 @@ function FilmfolioNote({ note, isZh }: { note: string; isZh: boolean }) {
   const [isHovered, setIsHovered] = useState(false);
   const [isFocused, setIsFocused] = useState(false);
   const [isPinned, setIsPinned] = useState(false);
-  const [isHoverDismissed, setIsHoverDismissed] = useState(false);
-  const [isFocusDismissed, setIsFocusDismissed] = useState(false);
 
-  const isExpanded =
-    isPinned ||
-    (isHovered && !isHoverDismissed) ||
-    (isFocused && !isFocusDismissed);
+  const isExpanded = isPinned || isHovered || isFocused;
+
+  const collapseAll = () => {
+    setIsPinned(false);
+    setIsHovered(false);
+    setIsFocused(false);
+  };
 
   useEffect(() => {
     if (!isPinned) return;
 
     const closeOnOutsideClick = (event: MouseEvent) => {
       if (noteRef.current && !noteRef.current.contains(event.target as Node)) {
-        setIsPinned(false);
-        setIsHoverDismissed(true);
-        setIsFocusDismissed(true);
+        collapseAll();
       }
     };
 
@@ -49,46 +52,21 @@ function FilmfolioNote({ note, isZh }: { note: string; isZh: boolean }) {
     return () => document.removeEventListener("click", closeOnOutsideClick);
   }, [isPinned]);
 
-  const togglePinned = () => {
-    if (isPinned) {
-      setIsPinned(false);
-      setIsHoverDismissed(true);
-      setIsFocusDismissed(true);
-      return;
-    }
-
-    setIsPinned(true);
-    setIsHoverDismissed(false);
-    setIsFocusDismissed(false);
-  };
-
   return (
     <aside
       className={`filmfolio-note${isExpanded ? " is-expanded" : ""}`}
       ref={noteRef}
-      onPointerEnter={() => {
-        setIsHovered(true);
-        setIsHoverDismissed(false);
-      }}
-      onPointerLeave={() => {
-        setIsHovered(false);
-        setIsHoverDismissed(false);
-      }}
+      onPointerEnter={() => setIsHovered(true)}
+      onPointerLeave={() => setIsHovered(false)}
     >
       <button
         type="button"
         className="filmfolio-note-toggle"
         aria-expanded={isExpanded}
         aria-controls="filmfolio-note-details"
-        onClick={togglePinned}
-        onFocus={() => {
-          setIsFocused(true);
-          setIsFocusDismissed(false);
-        }}
-        onBlur={() => {
-          setIsFocused(false);
-          setIsFocusDismissed(false);
-        }}
+        onClick={() => (isPinned ? collapseAll() : setIsPinned(true))}
+        onFocus={() => setIsFocused(true)}
+        onBlur={() => setIsFocused(false)}
       >
         <span className="eyebrow">{isZh ? "個人緣起" : "WHY I BUILT IT"}</span>
         <span className="filmfolio-note-summary">
@@ -105,25 +83,18 @@ function FilmfolioNote({ note, isZh }: { note: string; isZh: boolean }) {
   );
 }
 
-interface WorkSectionProps {
-  copy: PortfolioCopy;
-  isZh: boolean;
-  projects: Project[];
-}
-
-export default function WorkSection({ copy, isZh, projects }: WorkSectionProps) {
+export default function WorkSection() {
+  const { t } = useTranslation();
+  const { isZh } = useLanguage();
   const prefersReducedMotion = useReducedMotion();
+
+  const copy = getPortfolioCopy(isZh);
   const researchItems = getResearchItems(isZh);
+  const projects = useMemo(() => getProjectData(t), [t]);
 
   return (
     <section className="portfolio-section work-section" id="work">
-      <motion.div
-        className="section-intro featured-work-intro"
-        initial="hidden"
-        whileInView="visible"
-        viewport={{ once: true, amount: 0.2 }}
-        variants={reveal}
-      >
+      <motion.div className="section-intro featured-work-intro" {...revealProps}>
         <h2>{copy.workTitle}</h2>
       </motion.div>
 
@@ -265,23 +236,11 @@ export default function WorkSection({ copy, isZh, projects }: WorkSectionProps) 
         </div>
 
         <p className="more-work-note">
-          {isZh ? (
-            <>
-              {copy.moreWorkPrefix}{" "}
-              <a href="https://github.com/mendresvon" target="_blank" rel="noopener noreferrer">
-                GitHub
-              </a>
-              {copy.moreWorkSuffix}
-            </>
-          ) : (
-            <>
-              {copy.moreWorkPrefix}{" "}
-              <a href="https://github.com/mendresvon" target="_blank" rel="noopener noreferrer">
-                GitHub
-              </a>{" "}
-              {copy.moreWorkSuffix}
-            </>
-          )}
+          {copy.moreWorkPrefix}{" "}
+          <a href={SOCIAL_LINKS.github} target="_blank" rel="noopener noreferrer">
+            GitHub
+          </a>
+          {isZh ? copy.moreWorkSuffix : ` ${copy.moreWorkSuffix}`}
         </p>
       </div>
     </section>

@@ -2,24 +2,27 @@ import { useState, type FormEvent } from "react";
 import { motion } from "framer-motion";
 import { FaCheck, FaGithub, FaInstagram, FaLinkedin } from "react-icons/fa";
 import { FiArrowUpRight, FiCopy, FiDownload, FiMail } from "react-icons/fi";
-import { EMAIL, reveal, type PortfolioCopy } from "@/data/portfolio";
+import { useLanguage } from "@/i18n";
+import { EMAIL, getPortfolioCopy, revealProps, SOCIAL_LINKS } from "@/data/portfolio";
 
 type FormState = "idle" | "sending" | "sent" | "mailto" | "error";
 
 interface ContactSectionProps {
-  copy: PortfolioCopy;
-  isZh: boolean;
   copied: boolean;
   onCopyEmail: () => void;
 }
 
-export default function ContactSection({
-  copy,
-  isZh,
-  copied,
-  onCopyEmail,
-}: ContactSectionProps) {
+export default function ContactSection({ copied, onCopyEmail }: ContactSectionProps) {
+  const { isZh } = useLanguage();
   const [formState, setFormState] = useState<FormState>("idle");
+  const copy = getPortfolioCopy(isZh);
+
+  const externalLinks = [
+    { name: "GitHub", value: "/mendresvon", href: SOCIAL_LINKS.github, Icon: FaGithub },
+    { name: "Instagram", value: "@mendrezzzzz", href: SOCIAL_LINKS.instagram, Icon: FaInstagram },
+    { name: "LinkedIn", value: "/in/vonmendres", href: SOCIAL_LINKS.linkedin, Icon: FaLinkedin },
+    { name: copy.resume, value: "FlowCV", href: copy.resumeUrl, Icon: FiDownload },
+  ];
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -58,13 +61,7 @@ export default function ContactSection({
 
   return (
     <section className="portfolio-section contact-section" id="contact">
-      <motion.div
-        className="section-intro"
-        initial="hidden"
-        whileInView="visible"
-        viewport={{ once: true, amount: 0.2 }}
-        variants={reveal}
-      >
+      <motion.div className="section-intro" {...revealProps}>
         <h2>{copy.contact}</h2>
         <p>{copy.contactIntro}</p>
       </motion.div>
@@ -131,54 +128,15 @@ export default function ContactSection({
           </span>
           {copied ? <FaCheck aria-hidden="true" /> : <FiCopy aria-hidden="true" />}
         </button>
-        <a
-          className="contact-link-row"
-          href="https://github.com/mendresvon"
-          target="_blank"
-          rel="noreferrer"
-        >
-          <span className="contact-link-name">
-            <FaGithub aria-hidden="true" /> GitHub
-          </span>
-          <span className="contact-link-value">/mendresvon</span>
-          <FiArrowUpRight aria-hidden="true" />
-        </a>
-        <a
-          className="contact-link-row"
-          href="https://www.instagram.com/mendrezzzzz/"
-          target="_blank"
-          rel="noreferrer"
-        >
-          <span className="contact-link-name">
-            <FaInstagram aria-hidden="true" /> Instagram
-          </span>
-          <span className="contact-link-value">@mendrezzzzz</span>
-          <FiArrowUpRight aria-hidden="true" />
-        </a>
-        <a
-          className="contact-link-row"
-          href="https://www.linkedin.com/in/vonmendres/"
-          target="_blank"
-          rel="noreferrer"
-        >
-          <span className="contact-link-name">
-            <FaLinkedin aria-hidden="true" /> LinkedIn
-          </span>
-          <span className="contact-link-value">/in/vonmendres</span>
-          <FiArrowUpRight aria-hidden="true" />
-        </a>
-        <a
-          className="contact-link-row"
-          href={copy.resumeUrl}
-          target="_blank"
-          rel="noreferrer"
-        >
-          <span className="contact-link-name">
-            <FiDownload aria-hidden="true" /> {copy.resume}
-          </span>
-          <span className="contact-link-value">FlowCV</span>
-          <FiArrowUpRight aria-hidden="true" />
-        </a>
+        {externalLinks.map(({ name, value, href, Icon }) => (
+          <a key={name} className="contact-link-row" href={href} target="_blank" rel="noreferrer">
+            <span className="contact-link-name">
+              <Icon aria-hidden="true" /> {name}
+            </span>
+            <span className="contact-link-value">{value}</span>
+            <FiArrowUpRight aria-hidden="true" />
+          </a>
+        ))}
       </div>
     </section>
   );

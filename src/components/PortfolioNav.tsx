@@ -12,7 +12,8 @@ import {
   FiLayers,
   FiMail,
 } from "react-icons/fi";
-import type { PortfolioCopy } from "@/data/portfolio";
+import { useLanguage } from "@/i18n";
+import { getPortfolioCopy } from "@/data/portfolio";
 
 const SECTION_IDS = [
   "top",
@@ -27,12 +28,8 @@ const SECTION_IDS = [
   "contact",
 ] as const;
 
-interface PortfolioNavProps {
-  copy: PortfolioCopy;
-  isZh: boolean;
-}
-
-export default function PortfolioNav({ copy, isZh }: PortfolioNavProps) {
+export default function PortfolioNav() {
+  const { isZh } = useLanguage();
   const prefersReducedMotion = useReducedMotion();
   const [activeSection, setActiveSection] = useState("top");
 
@@ -54,8 +51,7 @@ export default function PortfolioNav({ copy, isZh }: PortfolioNavProps) {
       let current = "top";
       for (const id of SECTION_IDS) {
         const element = document.getElementById(id);
-        if (!element) continue;
-        if (element.getBoundingClientRect().top <= activationOffset) {
+        if (element && element.getBoundingClientRect().top <= activationOffset) {
           current = id;
         }
       }
@@ -71,6 +67,7 @@ export default function PortfolioNav({ copy, isZh }: PortfolioNavProps) {
     };
   }, []);
 
+  const copy = getPortfolioCopy(isZh);
   const navItems = [
     { href: "#top", label: isZh ? "首頁" : "Home", Icon: FiHome },
     { href: "#work", label: copy.workTitle, Icon: FiGrid },

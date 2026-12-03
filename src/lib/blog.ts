@@ -29,8 +29,8 @@ const postModules = import.meta.glob<MdxModule>("../content/posts/*.mdx", {
   eager: true,
 });
 
-const allEntries: PostEntry[] = Object.entries(postModules).flatMap(
-  ([filePath, mod]): PostEntry[] => {
+const allEntries: PostEntry[] = Object.entries(postModules)
+  .flatMap(([filePath, mod]): PostEntry[] => {
     const fileName = filePath.split("/").pop() ?? "";
     const match = fileName.match(/^(.+)\.(en|zh-TW)\.mdx$/);
     if (!match) return [];
@@ -53,36 +53,26 @@ const allEntries: PostEntry[] = Object.entries(postModules).flatMap(
         Component: mod.default,
       },
     ];
-  },
-);
-
-export function getAllPosts(): PostMetadata[] {
-  return allEntries
-    .map((entry) => entry.metadata)
-    .sort((a, b) => (a.date < b.date ? 1 : -1));
-}
+  })
+  .sort((a, b) => (a.metadata.date < b.metadata.date ? 1 : -1));
 
 export function getPostsForLanguage(lang: SupportedLanguage): PostMetadata[] {
-  const allPosts = getAllPosts();
-  const localized = allPosts.filter((post) => post.lang === lang);
+  const localized = allEntries
+    .filter((entry) => entry.metadata.lang === lang)
+    .map((entry) => entry.metadata);
   const localizedSlugs = new Set(localized.map((post) => post.slug));
 
-  return [
-    ...localized,
-    ...allPosts.filter((post) => post.lang === "en" && !localizedSlugs.has(post.slug)),
-  ].sort((a, b) => (a.date < b.date ? 1 : -1));
+  const fallbacks = allEntries
+    .filter((entry) => entry.metadata.lang === "en" && !localizedSlugs.has(entry.metadata.slug))
+    .map((entry) => entry.metadata);
+
+  return [...localized, ...fallbacks].sort((a, b) => (a.date < b.date ? 1 : -1));
 }
 
 export function getPostBySlug(slug: string, lang: SupportedLanguage): PostEntry | null {
-  const exact = allEntries.find(
-    (entry) => entry.metadata.slug === slug && entry.metadata.lang === lang,
-  );
-  if (exact) return exact;
-
   return (
-    allEntries.find(
-      (entry) => entry.metadata.slug === slug && entry.metadata.lang === "en",
-    ) ??
+    allEntries.find((entry) => entry.metadata.slug === slug && entry.metadata.lang === lang) ??
+    allEntries.find((entry) => entry.metadata.slug === slug && entry.metadata.lang === "en") ??
     allEntries.find((entry) => entry.metadata.slug === slug) ??
     null
   );

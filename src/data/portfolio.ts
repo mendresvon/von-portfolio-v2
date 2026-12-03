@@ -27,6 +27,12 @@ import {
 export const EMAIL = "mendresvon@gmail.com";
 export const HOME_TITLE = "Von Breznev A. Mendres · Computer Science & Software";
 
+export const SOCIAL_LINKS = {
+  github: "https://github.com/mendresvon",
+  linkedin: "https://www.linkedin.com/in/vonmendres/",
+  instagram: "https://www.instagram.com/mendrezzzzz/",
+} as const;
+
 export interface Job {
   role: string;
   company: string;
@@ -34,58 +40,17 @@ export interface Job {
   description: string[];
 }
 
-export interface Project {
-  number: string;
-  title: string;
-  introduction: string;
-  description: string;
-  note?: string;
-  imageUrl: string;
-  techStack: string[];
-  liveUrl?: string;
-  repoUrl?: string;
-  videoUrl?: string;
-  blogUrl?: string;
-}
-
-export interface TimelineEntry {
-  period: string;
-  periodZh: string;
-  title: string;
-  titleZh: string;
-  detail: string;
-  detailZh: string;
-}
-
-export interface FeaturedPicture {
-  src: string;
-  alt: string;
-  altZh: string;
-}
-
-export interface StackTool {
-  name: string;
-  tone: string;
-  Icon?: ComponentType;
-  markClass?: string;
-}
-
-export interface StackGroup {
-  label: string;
-  labelZh: string;
-  tools: StackTool[];
-}
-
-export interface ResearchItem {
-  year: string;
-  title: string;
-  description: string;
-}
-
 export const reveal: Variants = {
   hidden: { opacity: 0, y: 24 },
   visible: { opacity: 1, y: 0, transition: { duration: 0.65, ease: "easeOut" } },
 };
+
+export const revealProps = {
+  initial: "hidden",
+  whileInView: "visible",
+  viewport: { once: true, amount: 0.2 },
+  variants: reveal,
+} as const;
 
 export const pictureReveal: Variants = {
   hidden: { opacity: 0 },
@@ -94,23 +59,15 @@ export const pictureReveal: Variants = {
 
 export const heroContainer: Variants = {
   hidden: {},
-  visible: {
-    transition: {
-      staggerChildren: 0.04,
-    },
-  },
+  visible: { transition: { staggerChildren: 0.04 } },
 };
 
 export const heroItem: Variants = {
   hidden: { opacity: 0, y: 12 },
-  visible: {
-    opacity: 1,
-    y: 0,
-    transition: { duration: 0.45, ease: "easeOut" },
-  },
+  visible: { opacity: 1, y: 0, transition: { duration: 0.45, ease: "easeOut" } },
 };
 
-export const awards: TimelineEntry[] = [
+export const awards = [
   {
     period: "2026",
     periodZh: "2026",
@@ -139,7 +96,7 @@ export const awards: TimelineEntry[] = [
   },
 ];
 
-export const leadership: TimelineEntry[] = [
+export const leadership = [
   {
     period: "2026 to now",
     periodZh: "2026 至今",
@@ -166,7 +123,7 @@ export const leadership: TimelineEntry[] = [
   },
 ];
 
-export const featuredPictures: FeaturedPicture[] = [
+export const featuredPictures = [
   {
     src: "/images/featured/von-and-zoe.jpg",
     alt: "Von with his baby sister Zoe",
@@ -194,7 +151,14 @@ export const featuredPictures: FeaturedPicture[] = [
   },
 ];
 
-export const stackGroups: StackGroup[] = [
+interface StackTool {
+  name: string;
+  tone: string;
+  Icon?: ComponentType;
+  markClass?: string;
+}
+
+export const stackGroups: { label: string; labelZh: string; tools: StackTool[] }[] = [
   {
     label: "AI STACK / AGENTIC ENGINEERING",
     labelZh: "AI 技術堆疊 / Agentic Engineering",
@@ -246,7 +210,7 @@ export const stackGroups: StackGroup[] = [
   },
 ];
 
-export function getResearchItems(isZh: boolean): ResearchItem[] {
+export function getResearchItems(isZh: boolean) {
   if (isZh) {
     return [
       {
@@ -278,7 +242,7 @@ export function getResearchItems(isZh: boolean): ResearchItem[] {
   ];
 }
 
-export function getProjectData(t: TFunction): Project[] {
+export function getProjectData(t: TFunction) {
   return [
     {
       number: "01",
