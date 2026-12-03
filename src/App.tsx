@@ -4,11 +4,9 @@ import { I18nextProvider, useTranslation } from "react-i18next";
 import i18n, { useLanguage } from "@/i18n";
 import { useDocumentMeta } from "@/lib/head";
 import { BlogShell } from "@/components/SiteShell";
-import CorePortfolio from "@/components/core_portfolio";
+import HomePage from "@/pages/HomePage";
 import BlogListPage from "@/pages/BlogListPage";
 import BlogPostPage from "@/pages/BlogPostPage";
-
-const HOME_TITLE = "Von Breznev A. Mendres · Computer Science & Software";
 
 function LanguageAttributeSync() {
   const { i18n: i18nInstance } = useTranslation();
@@ -41,11 +39,6 @@ function ScrollManager() {
   return null;
 }
 
-function HomeRoute() {
-  useDocumentMeta(HOME_TITLE);
-  return <CorePortfolio />;
-}
-
 function NotFoundPage() {
   const { isZh } = useLanguage();
 
@@ -71,7 +64,7 @@ export default function App() {
       <LanguageAttributeSync />
       <ScrollManager />
       <Routes>
-        <Route path="/" element={<HomeRoute />} />
+        <Route path="/" element={<HomePage />} />
         <Route path="/blog" element={<BlogListPage />} />
         <Route path="/blog/:slug" element={<BlogPostPage />} />
         <Route path="*" element={<NotFoundPage />} />
