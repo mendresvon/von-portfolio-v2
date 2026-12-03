@@ -1838,7 +1838,7 @@ button.contact-link-row:hover > svg {
     height: 26px;
   }
 
-  .inspiration-nav svg {
+  .inspiration-nav a svg {
     width: 14px;
     height: 14px;
   }
