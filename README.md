@@ -82,20 +82,31 @@ VITE_FORMSPREE_URL="https://formspree.io/f/your-form-id"
 
 ```text
 src/
-├── main.tsx                # React mount & BrowserRouter
-├── App.tsx                 # Routes (/, /blog, /blog/:slug, 404)
-├── globals.css             # Tailwind & custom styles
+├── main.tsx                # React mount, styles & BrowserRouter
+├── App.tsx                 # Routes (/, /blog, /blog/:slug, 404) & i18n provider
+├── pages/
+│   ├── HomePage.tsx        # Main portfolio page
+│   ├── BlogListPage.tsx    # Blog index (/blog)
+│   └── BlogPostPage.tsx    # Blog post reader (/blog/:slug)
 ├── components/
-│   ├── client_providers.tsx
-│   ├── core_portfolio.tsx
-│   ├── blog_list.tsx
-│   └── blog_post_view.tsx
+│   ├── SiteShell.tsx       # Shared top meta bar, language switcher, footer & blog shell
+│   ├── PortfolioNav.tsx    # Floating section dock with scrollspy
+│   ├── WorkSection.tsx     # AI research & favorite projects
+│   └── ContactSection.tsx  # Contact form & social links
+├── data/
+│   └── portfolio.ts        # Portfolio content, stack data, motion variants & copy
 ├── content/
 │   └── posts/              # Bilingual .mdx blog posts
 ├── i18n/
+│   ├── index.ts            # i18next config & useLanguage hook
 │   └── locales/            # en.json and zh-TW.json
-└── lib/
-    └── blog.ts             # MDX post loader
+├── lib/
+│   ├── blog.ts             # MDX post loader, filtering & date formatting
+│   └── head.ts             # Document title & noindex meta helper
+└── styles/
+    ├── global.css          # Tailwind, design tokens, resets & shared shell
+    ├── portfolio.css       # Home portfolio styles
+    └── blog.css            # Blog index & article styles
 ```
 
 ---
