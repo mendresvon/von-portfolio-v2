@@ -1,9 +1,7 @@
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Link } from "react-router";
 import { motion, useReducedMotion } from "framer-motion";
-import { useTranslation } from "react-i18next";
-
-const subscribeNoop = () => () => {};
+import { useLanguage } from "@/i18n";
 
 function useTaipeiTime() {
   const [time, setTime] = useState("--:--:-- GMT+8");
@@ -29,20 +27,13 @@ function useTaipeiTime() {
   return time;
 }
 
-function useIsZh() {
-  const { i18n } = useTranslation();
-  const isMounted = useSyncExternalStore(subscribeNoop, () => true, () => false);
-  return isMounted && i18n.language.startsWith("zh");
-}
-
 interface SiteMetaBarProps {
   linkHome?: boolean;
 }
 
 export function SiteMetaBar({ linkHome = false }: SiteMetaBarProps) {
-  const { i18n } = useTranslation();
+  const { isZh, setLanguage } = useLanguage();
   const prefersReducedMotion = useReducedMotion();
-  const isZh = useIsZh();
   const time = useTaipeiTime();
 
   const established = isZh ? "始於 2004" : "EST. 2004";
@@ -73,7 +64,7 @@ export function SiteMetaBar({ linkHome = false }: SiteMetaBarProps) {
             type="button"
             className={!isZh ? "active" : ""}
             aria-pressed={!isZh}
-            onClick={() => i18n.changeLanguage("en")}
+            onClick={() => void setLanguage("en")}
           >
             {!isZh && (
               <motion.span
@@ -90,7 +81,7 @@ export function SiteMetaBar({ linkHome = false }: SiteMetaBarProps) {
             type="button"
             className={isZh ? "active" : ""}
             aria-pressed={isZh}
-            onClick={() => i18n.changeLanguage("zh-TW")}
+            onClick={() => void setLanguage("zh-TW")}
           >
             {isZh && (
               <motion.span
@@ -113,7 +104,7 @@ interface SiteFooterProps {
 }
 
 export function SiteFooter({ className = "" }: SiteFooterProps) {
-  const isZh = useIsZh();
+  const { isZh } = useLanguage();
   const prefersReducedMotion = useReducedMotion();
 
   const basedIn = isZh ? "現居臺南，臺灣" : "BASED IN TAINAN, TAIWAN";
@@ -134,5 +125,19 @@ export function SiteFooter({ className = "" }: SiteFooterProps) {
         {backToTop}
       </button>
     </footer>
+  );
+}
+
+export function BlogShell({ children }: { children: ReactNode }) {
+  return (
+    <main className="blog-route">
+      <div className="blog-container blog-shell-container">
+        <div className="blog-topbar">
+          <SiteMetaBar linkHome />
+        </div>
+        {children}
+        <SiteFooter className="blog-footer" />
+      </div>
+    </main>
   );
 }

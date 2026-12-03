@@ -1,49 +1,36 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Link, useParams } from "react-router";
-import { format, parseISO } from "date-fns";
-import { zhTW, enUS } from "date-fns/locale";
 import { motion, useReducedMotion } from "framer-motion";
 import { useTranslation } from "react-i18next";
-import { getPostBySlug } from "@/lib/blog";
-import { SiteFooter, SiteMetaBar } from "@/components/site_shell";
+import { useLanguage } from "@/i18n";
+import { formatPostDate, getPostBySlug } from "@/lib/blog";
+import { useDocumentMeta } from "@/lib/head";
+import { BlogShell } from "@/components/SiteShell";
 
-export default function BlogPostView() {
+const mdxComponents = {
+  img: (props: { src?: string; alt?: string }) => (
+    <img
+      src={props.src || ""}
+      alt={props.alt || ""}
+      className="blog-prose-image"
+      loading="lazy"
+    />
+  ),
+};
+
+export default function BlogPostPage() {
   const { slug } = useParams();
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
+  const { lang, isZh: isUiZh } = useLanguage();
   const prefersReducedMotion = useReducedMotion();
   const [copiedLink, setCopiedLink] = useState(false);
 
-  const requestedLanguage: "en" | "zh-TW" = i18n.language === "zh-TW" ? "zh-TW" : "en";
-  const post = slug ? getPostBySlug(slug, requestedLanguage) : null;
+  const post = slug ? getPostBySlug(slug, lang) : null;
 
-  useEffect(() => {
-    if (post) {
-      document.title = `${post.metadata.title} | Von Mendres`;
-      return;
-    }
-
-    document.title = "404: Page Not Found | Von Mendres";
-    let robots = document.querySelector('meta[name="robots"]');
-    let created = false;
-    if (!robots) {
-      robots = document.createElement("meta");
-      robots.setAttribute("name", "robots");
-      document.head.appendChild(robots);
-      created = true;
-    }
-    const previous = robots.getAttribute("content");
-    robots.setAttribute("content", "noindex");
-
-    return () => {
-      if (created) {
-        robots.remove();
-      } else if (previous !== null) {
-        robots.setAttribute("content", previous);
-      } else {
-        robots.removeAttribute("content");
-      }
-    };
-  }, [post]);
+  useDocumentMeta(
+    post ? `${post.metadata.title} | Von Mendres` : "404: Page Not Found | Von Mendres",
+    { noIndex: !post },
+  );
 
   const handleCopyLink = async () => {
     try {
@@ -56,50 +43,28 @@ export default function BlogPostView() {
   };
 
   if (!post) {
-    const isZh = requestedLanguage === "zh-TW";
     return (
-      <div className="blog-container blog-shell-container">
-        <div className="blog-topbar">
-          <SiteMetaBar linkHome />
-        </div>
+      <BlogShell>
         <div className="blog-empty">
           <Link to="/blog" className="blog-back-link">
             <span className="blog-back-arrow" aria-hidden="true">←</span>
-            <span>{isZh ? "部落格" : "Blog"}</span>
+            <span>{isUiZh ? "部落格" : "Blog"}</span>
           </Link>
           <p className="eyebrow">404</p>
           <h1>{t("blog.notFoundTitle")}</h1>
           <p>{t("blog.notFoundDescription")}</p>
         </div>
-        <SiteFooter className="blog-footer" />
-      </div>
+      </BlogShell>
     );
   }
 
-  const displayLanguage: "en" | "zh-TW" = post.metadata.lang === "zh-TW" ? "zh-TW" : "en";
+  const displayLanguage = post.metadata.lang;
   const isZh = displayLanguage === "zh-TW";
-  const dateLocale = isZh ? zhTW : enUS;
-  const formattedDate = format(parseISO(post.metadata.date), "PPP", { locale: dateLocale });
-
-  const components = {
-    img: (props: { src?: string; alt?: string }) => (
-      <img
-        src={props.src || ""}
-        alt={props.alt || ""}
-        className="blog-prose-image"
-        loading="lazy"
-      />
-    ),
-  };
-
+  const formattedDate = formatPostDate(post.metadata.date, displayLanguage, "full");
   const PostContent = post.Component;
 
   return (
-    <div className="blog-container blog-shell-container">
-      <div className="blog-topbar">
-        <SiteMetaBar linkHome />
-      </div>
-
+    <BlogShell>
       <article className="blog-post" lang={displayLanguage}>
         <div className="blog-post-column">
           <motion.header
@@ -142,7 +107,7 @@ export default function BlogPostView() {
               ease: "easeOut",
             }}
           >
-            <PostContent components={components} />
+            <PostContent components={mdxComponents} />
           </motion.div>
 
           <div className="blog-post-actions">
@@ -160,8 +125,6 @@ export default function BlogPostView() {
           </div>
         </div>
       </article>
-
-      <SiteFooter className="blog-footer" />
-    </div>
+    </BlogShell>
   );
 }

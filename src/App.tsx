@@ -1,13 +1,24 @@
 import { useEffect } from "react";
-import { Link, Routes, Route, useLocation } from "react-router";
-import { useTranslation } from "react-i18next";
-import ClientProviders from "@/components/client_providers";
+import { Link, Route, Routes, useLocation } from "react-router";
+import { I18nextProvider, useTranslation } from "react-i18next";
+import i18n, { useLanguage } from "@/i18n";
+import { useDocumentMeta } from "@/lib/head";
+import { BlogShell } from "@/components/SiteShell";
 import CorePortfolio from "@/components/core_portfolio";
-import BlogList from "@/components/blog_list";
-import BlogPostView from "@/components/blog_post_view";
-import { SiteFooter, SiteMetaBar } from "@/components/site_shell";
+import BlogListPage from "@/pages/BlogListPage";
+import BlogPostPage from "@/pages/BlogPostPage";
 
 const HOME_TITLE = "Von Breznev A. Mendres · Computer Science & Software";
+
+function LanguageAttributeSync() {
+  const { i18n: i18nInstance } = useTranslation();
+
+  useEffect(() => {
+    document.documentElement.lang = i18nInstance.language;
+  }, [i18nInstance.language]);
+
+  return null;
+}
 
 function ScrollManager() {
   const { pathname, hash } = useLocation();
@@ -30,86 +41,41 @@ function ScrollManager() {
   return null;
 }
 
-function HomePage() {
-  useEffect(() => {
-    document.title = HOME_TITLE;
-  }, []);
-
+function HomeRoute() {
+  useDocumentMeta(HOME_TITLE);
   return <CorePortfolio />;
 }
 
-export function NotFoundPage() {
-  const { i18n } = useTranslation();
-  const isZh = i18n.language === "zh-TW";
+function NotFoundPage() {
+  const { isZh } = useLanguage();
 
-  useEffect(() => {
-    document.title = "404: Page Not Found | Von Mendres";
-    let robots = document.querySelector('meta[name="robots"]');
-    let created = false;
-    if (!robots) {
-      robots = document.createElement("meta");
-      robots.setAttribute("name", "robots");
-      document.head.appendChild(robots);
-      created = true;
-    }
-    const previous = robots.getAttribute("content");
-    robots.setAttribute("content", "noindex");
-
-    return () => {
-      if (created) {
-        robots.remove();
-      } else if (previous !== null) {
-        robots.setAttribute("content", previous);
-      } else {
-        robots.removeAttribute("content");
-      }
-    };
-  }, []);
+  useDocumentMeta("404: Page Not Found | Von Mendres", { noIndex: true });
 
   return (
-    <main className="blog-route">
-      <div className="blog-container blog-shell-container">
-        <div className="blog-topbar">
-          <SiteMetaBar linkHome />
-        </div>
-        <div className="blog-empty">
-          <Link to="/" className="blog-back-link">
-            {isZh ? "← 回到首頁" : "← Back to Home"}
-          </Link>
-          <p className="eyebrow">404</p>
-          <h1>{isZh ? "找不到頁面" : "Page not found"}</h1>
-          <p>{isZh ? "您造訪的頁面不存在或已移除。" : "The page you are looking for does not exist."}</p>
-        </div>
-        <SiteFooter className="blog-footer" />
+    <BlogShell>
+      <div className="blog-empty">
+        <Link to="/" className="blog-back-link">
+          {isZh ? "← 回到首頁" : "← Back to Home"}
+        </Link>
+        <p className="eyebrow">404</p>
+        <h1>{isZh ? "找不到頁面" : "Page not found"}</h1>
+        <p>{isZh ? "您造訪的頁面不存在或已移除。" : "The page you are looking for does not exist."}</p>
       </div>
-    </main>
+    </BlogShell>
   );
 }
 
 export default function App() {
   return (
-    <ClientProviders>
+    <I18nextProvider i18n={i18n}>
+      <LanguageAttributeSync />
       <ScrollManager />
       <Routes>
-        <Route path="/" element={<HomePage />} />
-        <Route
-          path="/blog"
-          element={
-            <main className="blog-route">
-              <BlogList />
-            </main>
-          }
-        />
-        <Route
-          path="/blog/:slug"
-          element={
-            <main className="blog-route">
-              <BlogPostView />
-            </main>
-          }
-        />
+        <Route path="/" element={<HomeRoute />} />
+        <Route path="/blog" element={<BlogListPage />} />
+        <Route path="/blog/:slug" element={<BlogPostPage />} />
         <Route path="*" element={<NotFoundPage />} />
       </Routes>
-    </ClientProviders>
+    </I18nextProvider>
   );
 }

@@ -24,7 +24,7 @@ import {
   FiFolder,
   FiMail,
 } from "react-icons/fi";
-import { SiteFooter, SiteMetaBar } from "@/components/site_shell";
+import { SiteFooter, SiteMetaBar } from "@/components/SiteShell";
 import { getAllPosts } from "@/lib/blog";
 import {
   SiClaude,
