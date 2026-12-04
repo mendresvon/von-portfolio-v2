@@ -1,5 +1,8 @@
 import type { ComponentType } from "react";
 import type { MDXProps } from "mdx/types";
+import { format, parseISO } from "date-fns";
+import { enUS, zhTW } from "date-fns/locale";
+import type { SupportedLanguage } from "@/i18n";
 
 export interface PostMetadata {
   slug: string;
@@ -9,7 +12,7 @@ export interface PostMetadata {
   description: string;
   image?: string;
   tags?: string[];
-  lang: string;
+  lang: SupportedLanguage;
 }
 
 export interface PostEntry {
@@ -26,8 +29,8 @@ const postModules = import.meta.glob<MdxModule>("../content/posts/*.mdx", {
   eager: true,
 });
 
-const allEntries: PostEntry[] = Object.entries(postModules).flatMap(
-  ([filePath, mod]): PostEntry[] => {
+const allEntries: PostEntry[] = Object.entries(postModules)
+  .flatMap(([filePath, mod]): PostEntry[] => {
     const fileName = filePath.split("/").pop() ?? "";
     const match = fileName.match(/^(.+)\.(en|zh-TW)\.mdx$/);
     if (!match) return [];
@@ -39,7 +42,7 @@ const allEntries: PostEntry[] = Object.entries(postModules).flatMap(
       {
         metadata: {
           slug,
-          lang,
+          lang: lang as SupportedLanguage,
           title: String(data.title ?? slug),
           subtitle: data.subtitle ? String(data.subtitle) : undefined,
           date: String(data.date ?? ""),
@@ -50,26 +53,46 @@ const allEntries: PostEntry[] = Object.entries(postModules).flatMap(
         Component: mod.default,
       },
     ];
-  },
-);
+  })
+  .sort((a, b) => (a.metadata.date < b.metadata.date ? 1 : -1));
 
-export function getAllPosts(): PostMetadata[] {
-  return allEntries
-    .map((entry) => entry.metadata)
-    .sort((a, b) => (a.date < b.date ? 1 : -1));
+export function getPostsForLanguage(lang: SupportedLanguage): PostMetadata[] {
+  const localized = allEntries
+    .filter((entry) => entry.metadata.lang === lang)
+    .map((entry) => entry.metadata);
+  const localizedSlugs = new Set(localized.map((post) => post.slug));
+
+  const fallbacks = allEntries
+    .filter((entry) => entry.metadata.lang === "en" && !localizedSlugs.has(entry.metadata.slug))
+    .map((entry) => entry.metadata);
+
+  return [...localized, ...fallbacks].sort((a, b) => (a.date < b.date ? 1 : -1));
 }
 
-export function getPostBySlug(slug: string, lang: string): PostEntry | null {
-  const exact = allEntries.find(
-    (entry) => entry.metadata.slug === slug && entry.metadata.lang === lang,
-  );
-  if (exact) return exact;
-
+export function getPostBySlug(slug: string, lang: SupportedLanguage): PostEntry | null {
   return (
-    allEntries.find(
-      (entry) => entry.metadata.slug === slug && entry.metadata.lang === "en",
-    ) ??
+    allEntries.find((entry) => entry.metadata.slug === slug && entry.metadata.lang === lang) ??
+    allEntries.find((entry) => entry.metadata.slug === slug && entry.metadata.lang === "en") ??
     allEntries.find((entry) => entry.metadata.slug === slug) ??
     null
   );
+}
+
+export function formatPostDate(
+  date: string,
+  lang: SupportedLanguage,
+  style: "short" | "long" | "full" = "long",
+): string {
+  if (!date) return "";
+  const parsed = parseISO(date);
+  const isZh = lang === "zh-TW";
+  const locale = isZh ? zhTW : enUS;
+
+  if (style === "full") {
+    return format(parsed, "PPP", { locale });
+  }
+  if (isZh) {
+    return format(parsed, "yyyy年M月d日", { locale });
+  }
+  return format(parsed, style === "short" ? "MMM dd, yyyy" : "MMMM d, yyyy", { locale });
 }

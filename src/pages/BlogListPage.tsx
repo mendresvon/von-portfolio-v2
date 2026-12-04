@@ -1,46 +1,25 @@
-import { useEffect } from "react";
 import { Link } from "react-router";
-import { format, parseISO } from "date-fns";
-import { zhTW, enUS } from "date-fns/locale";
 import { FiArrowUpRight } from "react-icons/fi";
 import { motion, useReducedMotion } from "framer-motion";
 import { useTranslation } from "react-i18next";
-import { getAllPosts } from "@/lib/blog";
-import { SiteFooter, SiteMetaBar } from "@/components/site_shell";
+import { useLanguage } from "@/i18n";
+import { formatPostDate, getPostsForLanguage } from "@/lib/blog";
+import { useDocumentMeta } from "@/lib/head";
+import { BlogShell } from "@/components/SiteShell";
 
-export default function BlogList() {
-  const { t, i18n } = useTranslation();
+export default function BlogListPage() {
+  const { t } = useTranslation();
+  const { lang, isZh } = useLanguage();
   const prefersReducedMotion = useReducedMotion();
 
-  useEffect(() => {
-    document.title = "Blog | Von Mendres";
-  }, []);
+  useDocumentMeta("Blog | Von Mendres");
 
-  const initialPosts = getAllPosts();
-  const currentLanguage = i18n.language === "zh-TW" ? "zh-TW" : "en";
-  const isZh = currentLanguage === "zh-TW";
-  const dateLocale = isZh ? zhTW : enUS;
-  const localizedPosts = initialPosts.filter((post) => post.lang === currentLanguage);
-  const localizedSlugs = new Set(localizedPosts.map((post) => post.slug));
-  const posts = [
-    ...localizedPosts,
-    ...initialPosts.filter((post) => post.lang === "en" && !localizedSlugs.has(post.slug)),
-  ].sort((a, b) => (a.date < b.date ? 1 : -1));
-
-  const formatDate = (date: string) =>
-    isZh
-      ? format(parseISO(date), "yyyy年M月d日", { locale: dateLocale })
-      : format(parseISO(date), "MMMM d, yyyy", { locale: dateLocale });
-
+  const posts = getPostsForLanguage(lang);
   const featuredPost = posts[0];
   const restPosts = posts.slice(1);
 
   return (
-    <div className="blog-container blog-shell-container">
-      <div className="blog-topbar">
-        <SiteMetaBar linkHome />
-      </div>
-
+    <BlogShell>
       <div className="blog-index">
         <header className="blog-index-header">
           <Link to="/" className="blog-back-link">
@@ -66,12 +45,15 @@ export default function BlogList() {
                 <Link
                   to={`/blog/${featuredPost.slug}`}
                   className="blog-entry blog-entry-featured"
+                  lang={featuredPost.lang !== lang ? featuredPost.lang : undefined}
                 >
                   <div className="blog-entry-copy">
                     <div className="blog-entry-meta">
                       <span>01</span>
                       <span aria-hidden="true">·</span>
-                      <time dateTime={featuredPost.date}>{formatDate(featuredPost.date)}</time>
+                      <time dateTime={featuredPost.date}>
+                        {formatPostDate(featuredPost.date, lang, "long")}
+                      </time>
                     </div>
                     <h2 className="blog-entry-title">{featuredPost.title}</h2>
                     {(featuredPost.subtitle || featuredPost.description) && (
@@ -104,9 +86,10 @@ export default function BlogList() {
                     key={`${post.lang}-${post.slug}`}
                     to={`/blog/${post.slug}`}
                     className="blog-entry blog-entry-row"
+                    lang={post.lang !== lang ? post.lang : undefined}
                   >
                     <time className="blog-entry-date" dateTime={post.date}>
-                      {formatDate(post.date)}
+                      {formatPostDate(post.date, lang, "long")}
                     </time>
                     <div className="blog-entry-copy">
                       <h2 className="blog-entry-title">{post.title}</h2>
@@ -128,8 +111,6 @@ export default function BlogList() {
           </div>
         )}
       </div>
-
-      <SiteFooter className="blog-footer" />
-    </div>
+    </BlogShell>
   );
 }
