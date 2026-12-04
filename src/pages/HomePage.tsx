@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router";
-import { motion, useReducedMotion } from "framer-motion";
+import { motion } from "framer-motion";
 import { useTranslation } from "react-i18next";
 import { FaCheck } from "react-icons/fa";
 import { FiArrowUpRight, FiBookOpen, FiChevronDown, FiCopy, FiDownload } from "react-icons/fi";
 import { useLanguage } from "@/i18n";
 import { formatPostDate, getPostsForLanguage } from "@/lib/blog";
 import { useDocumentMeta } from "@/lib/head";
+import { useSafeReducedMotion } from "@/lib/motion";
 import { SiteFooter, SiteMetaBar } from "@/components/SiteShell";
 import PortfolioNav from "@/components/PortfolioNav";
 import WorkSection from "@/components/WorkSection";
@@ -31,7 +32,7 @@ import {
 export default function HomePage() {
   const { t } = useTranslation();
   const { lang, isZh } = useLanguage();
-  const prefersReducedMotion = useReducedMotion();
+  const prefersReducedMotion = useSafeReducedMotion();
   const [copied, setCopied] = useState(false);
   const copyTimerRef = useRef<number | null>(null);
 

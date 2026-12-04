@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useParams } from "react-router";
-import { motion, useReducedMotion } from "framer-motion";
+import { motion } from "framer-motion";
 import { useTranslation } from "react-i18next";
 import { useLanguage } from "@/i18n";
 import { formatPostDate, getPostBySlug } from "@/lib/blog";
 import { useDocumentMeta } from "@/lib/head";
+import { useSafeReducedMotion } from "@/lib/motion";
 import { BlogShell } from "@/components/SiteShell";
 
 const mdxComponents = {
@@ -22,7 +23,7 @@ export default function BlogPostPage() {
   const { slug } = useParams();
   const { t } = useTranslation();
   const { lang, isZh: isUiZh } = useLanguage();
-  const prefersReducedMotion = useReducedMotion();
+  const prefersReducedMotion = useSafeReducedMotion();
   const [copiedLink, setCopiedLink] = useState(false);
   const copyTimerRef = useRef<number | null>(null);
 

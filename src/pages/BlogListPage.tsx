@@ -1,16 +1,17 @@
 import { Link } from "react-router";
 import { FiArrowUpRight } from "react-icons/fi";
-import { motion, useReducedMotion } from "framer-motion";
+import { motion } from "framer-motion";
 import { useTranslation } from "react-i18next";
 import { useLanguage } from "@/i18n";
 import { formatPostDate, getPostsForLanguage } from "@/lib/blog";
 import { useDocumentMeta } from "@/lib/head";
+import { useSafeReducedMotion } from "@/lib/motion";
 import { BlogShell } from "@/components/SiteShell";
 
 export default function BlogListPage() {
   const { t } = useTranslation();
   const { lang, isZh } = useLanguage();
-  const prefersReducedMotion = useReducedMotion();
+  const prefersReducedMotion = useSafeReducedMotion();
 
   useDocumentMeta("Blog | Von Mendres");
 
