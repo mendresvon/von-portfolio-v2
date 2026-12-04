@@ -75,50 +75,84 @@ export default function BlogPostPage() {
 
   const displayLanguage = post.metadata.lang;
   const isZh = displayLanguage === "zh-TW";
-  const formattedDate = formatPostDate(post.metadata.date, displayLanguage, "full");
+  const formattedDate = formatPostDate(post.metadata.date, displayLanguage, "long");
+  const summary = post.metadata.subtitle || post.metadata.description;
   const PostContent = post.Component;
 
   return (
     <BlogShell>
       <article className="blog-post" lang={displayLanguage}>
         <div className="blog-post-column">
-          <motion.header
-            className="blog-post-header"
-            initial={prefersReducedMotion ? false : { opacity: 0, y: 12 }}
+          <motion.div
+            initial={prefersReducedMotion ? false : { opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: prefersReducedMotion ? 0 : 0.42, ease: [0.22, 1, 0.36, 1] }}
+            transition={{
+              duration: prefersReducedMotion ? 0 : 0.38,
+              ease: [0.22, 1, 0.36, 1],
+            }}
           >
-            <Link to="/blog" className="blog-back-link">
-              <span className="blog-back-arrow" aria-hidden="true">←</span>
-              <span>{isZh ? "部落格" : "Blog"}</span>
-            </Link>
-
-            <p className="eyebrow">{isZh ? "文章" : "WRITING"}</p>
-            <h1>{post.metadata.title}</h1>
-
-            {post.metadata.subtitle && (
-              <p className="blog-post-subtitle">{post.metadata.subtitle}</p>
-            )}
-
-            <div className="blog-post-meta">
-              <time dateTime={post.metadata.date}>{formattedDate}</time>
-              {post.metadata.tags && post.metadata.tags.length > 0 && (
-                <div className="blog-post-tags">
-                  {post.metadata.tags.map((tag) => (
-                    <span key={tag}>#{tag}</span>
-                  ))}
-                </div>
-              )}
+            <div className="blog-post-toprow">
+              <Link to="/blog" className="blog-back-link">
+                <span className="blog-back-arrow" aria-hidden="true">←</span>
+                <span>{isZh ? "部落格" : "Blog"}</span>
+              </Link>
+              <div className="blog-post-topmeta">
+                <time dateTime={post.metadata.date}>{formattedDate}</time>
+              </div>
             </div>
-          </motion.header>
+
+            <header className="blog-post-header">
+              <h1>{post.metadata.title}</h1>
+
+              {summary && (
+                <p className="blog-post-subtitle">{summary}</p>
+              )}
+
+              <div className="blog-post-byline">
+                <div className="blog-post-author">
+                  <img src="/profile.jpg" alt="" className="blog-post-author-avatar" />
+                  <span>{isZh ? "馬盛中 · Von Breznev A. Mendres" : "Von Breznev A. Mendres"}</span>
+                </div>
+
+                {post.metadata.tags && post.metadata.tags.length > 0 && (
+                  <div className="blog-post-tags">
+                    {post.metadata.tags.map((tag) => (
+                      <span key={tag}>#{tag}</span>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </header>
+
+            {post.metadata.image && (
+              <figure className="blog-post-cover">
+                <div className="blog-post-cover-frame">
+                  <img
+                    src={post.metadata.image}
+                    alt={post.metadata.imageAlt || post.metadata.title}
+                    style={
+                      post.metadata.imagePosition
+                        ? { objectPosition: post.metadata.imagePosition }
+                        : undefined
+                    }
+                  />
+                </div>
+                {post.metadata.imageCaption && (
+                  <figcaption className="blog-post-cover-caption">
+                    {post.metadata.imageCaption}
+                  </figcaption>
+                )}
+              </figure>
+            )}
+          </motion.div>
 
           <motion.div
             className="blog-prose"
             initial={prefersReducedMotion ? false : { opacity: 0 }}
             animate={{ opacity: 1 }}
             transition={{
-              duration: prefersReducedMotion ? 0 : 0.42,
-              delay: prefersReducedMotion ? 0 : 0.06,
+              duration: prefersReducedMotion ? 0 : 0.38,
+              delay: prefersReducedMotion ? 0 : 0.05,
               ease: "easeOut",
             }}
           >
