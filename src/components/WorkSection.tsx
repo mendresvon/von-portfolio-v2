@@ -112,10 +112,10 @@ export default function WorkSection() {
 
         <div className="research-layout">
           <div className="research-list">
-            {researchItems.map((item) => (
+            {researchItems.map((item, index) => (
               <motion.div
                 className="research-row"
-                key={item.title}
+                key={index}
                 initial="hidden"
                 whileInView="visible"
                 viewport={{ once: true }}
@@ -184,7 +184,7 @@ export default function WorkSection() {
           {projects.map((project, index) => (
             <motion.article
               className={`project-item project-item-${index + 1}`}
-              key={project.title}
+              key={project.number}
               initial="hidden"
               whileInView="visible"
               viewport={{ once: true, amount: 0.16 }}

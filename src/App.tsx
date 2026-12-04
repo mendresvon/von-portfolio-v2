@@ -23,7 +23,12 @@ function ScrollManager() {
 
   useEffect(() => {
     if (hash) {
-      const id = decodeURIComponent(hash.slice(1));
+      let id: string;
+      try {
+        id = decodeURIComponent(hash.slice(1));
+      } catch {
+        return;
+      }
       const frame = window.requestAnimationFrame(() => {
         const target = document.getElementById(id);
         if (target) {

@@ -10,9 +10,15 @@ export function useDocumentMeta(title: string, options?: DocumentMetaOptions) {
   useEffect(() => {
     document.title = title;
 
-    if (!noIndex) return;
+    const existing = document.querySelector('meta[name="robots"]');
+    if (!noIndex) {
+      if (existing?.getAttribute("content") === "noindex") {
+        existing.remove();
+      }
+      return;
+    }
 
-    let robots = document.querySelector('meta[name="robots"]');
+    let robots = existing;
     let created = false;
     if (!robots) {
       robots = document.createElement("meta");
@@ -25,7 +31,7 @@ export function useDocumentMeta(title: string, options?: DocumentMetaOptions) {
     robots.setAttribute("content", "noindex");
 
     return () => {
-      if (created) {
+      if (created || previous === "noindex") {
         robots.remove();
       } else if (previous !== null) {
         robots.setAttribute("content", previous);

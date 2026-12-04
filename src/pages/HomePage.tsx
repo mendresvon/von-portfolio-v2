@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router";
 import { motion, useReducedMotion } from "framer-motion";
 import { useTranslation } from "react-i18next";
@@ -33,14 +33,29 @@ export default function HomePage() {
   const { lang, isZh } = useLanguage();
   const prefersReducedMotion = useReducedMotion();
   const [copied, setCopied] = useState(false);
+  const copyTimerRef = useRef<number | null>(null);
 
   useDocumentMeta(HOME_TITLE);
+
+  useEffect(() => {
+    return () => {
+      if (copyTimerRef.current !== null) {
+        window.clearTimeout(copyTimerRef.current);
+      }
+    };
+  }, []);
 
   const copyEmail = useCallback(async () => {
     try {
       await navigator.clipboard.writeText(EMAIL);
       setCopied(true);
-      window.setTimeout(() => setCopied(false), 1800);
+      if (copyTimerRef.current !== null) {
+        window.clearTimeout(copyTimerRef.current);
+      }
+      copyTimerRef.current = window.setTimeout(() => {
+        setCopied(false);
+        copyTimerRef.current = null;
+      }, 1800);
     } catch {
       setCopied(false);
     }
@@ -49,8 +64,15 @@ export default function HomePage() {
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.metaKey || event.ctrlKey || event.altKey) return;
-      const target = event.target as HTMLElement;
-      if (event.key.toLowerCase() !== "c" || ["INPUT", "TEXTAREA"].includes(target.tagName)) return;
+      const target = event.target as HTMLElement | null;
+      if (
+        event.key.toLowerCase() !== "c" ||
+        !target ||
+        target.isContentEditable ||
+        ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName)
+      ) {
+        return;
+      }
       void copyEmail();
     };
 
@@ -64,8 +86,8 @@ export default function HomePage() {
   const itemVariants = prefersReducedMotion ? undefined : heroItem;
 
   const recognitionColumns = [
-    { heading: copy.awards, items: awards },
-    { heading: copy.leadership, items: leadership },
+    { id: "awards", heading: copy.awards, items: awards },
+    { id: "leadership", heading: copy.leadership, items: leadership },
   ];
 
   return (
@@ -196,8 +218,8 @@ export default function HomePage() {
         </section>
 
         <section className="portfolio-section split-section" id="awards">
-          {recognitionColumns.map(({ heading, items }) => (
-            <div className="split-column" key={heading}>
+          {recognitionColumns.map(({ id, heading, items }) => (
+            <div className="split-column" key={id}>
               <motion.div className="section-intro section-intro-compact" {...revealProps}>
                 <h2>{heading}</h2>
               </motion.div>
@@ -345,6 +367,7 @@ export default function HomePage() {
                 key={`${post.lang}-${post.slug}`}
                 to={`/blog/${post.slug}`}
                 className="writing-row"
+                lang={post.lang !== lang ? post.lang : undefined}
               >
                 <span>
                   <time dateTime={post.date}>{formatPostDate(post.date, lang, "short")}</time>

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useParams } from "react-router";
 import { motion, useReducedMotion } from "framer-motion";
 import { useTranslation } from "react-i18next";
@@ -24,6 +24,7 @@ export default function BlogPostPage() {
   const { lang, isZh: isUiZh } = useLanguage();
   const prefersReducedMotion = useReducedMotion();
   const [copiedLink, setCopiedLink] = useState(false);
+  const copyTimerRef = useRef<number | null>(null);
 
   const post = slug ? getPostBySlug(slug, lang) : null;
 
@@ -32,11 +33,25 @@ export default function BlogPostPage() {
     { noIndex: !post },
   );
 
+  useEffect(() => {
+    return () => {
+      if (copyTimerRef.current !== null) {
+        window.clearTimeout(copyTimerRef.current);
+      }
+    };
+  }, []);
+
   const handleCopyLink = async () => {
     try {
       await navigator.clipboard.writeText(window.location.href);
       setCopiedLink(true);
-      window.setTimeout(() => setCopiedLink(false), 1800);
+      if (copyTimerRef.current !== null) {
+        window.clearTimeout(copyTimerRef.current);
+      }
+      copyTimerRef.current = window.setTimeout(() => {
+        setCopiedLink(false);
+        copyTimerRef.current = null;
+      }, 1800);
     } catch {
       setCopiedLink(false);
     }

@@ -18,10 +18,10 @@ export default function ContactSection({ copied, onCopyEmail }: ContactSectionPr
   const copy = getPortfolioCopy(isZh);
 
   const externalLinks = [
-    { name: "GitHub", value: "/mendresvon", href: SOCIAL_LINKS.github, Icon: FaGithub },
-    { name: "Instagram", value: "@mendrezzzzz", href: SOCIAL_LINKS.instagram, Icon: FaInstagram },
-    { name: "LinkedIn", value: "/in/vonmendres", href: SOCIAL_LINKS.linkedin, Icon: FaLinkedin },
-    { name: copy.resume, value: "FlowCV", href: copy.resumeUrl, Icon: FiDownload },
+    { id: "github", name: "GitHub", value: "/mendresvon", href: SOCIAL_LINKS.github, Icon: FaGithub },
+    { id: "instagram", name: "Instagram", value: "@mendrezzzzz", href: SOCIAL_LINKS.instagram, Icon: FaInstagram },
+    { id: "linkedin", name: "LinkedIn", value: "/in/vonmendres", href: SOCIAL_LINKS.linkedin, Icon: FaLinkedin },
+    { id: "resume", name: copy.resume, value: "FlowCV", href: copy.resumeUrl, Icon: FiDownload },
   ];
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -128,8 +128,8 @@ export default function ContactSection({ copied, onCopyEmail }: ContactSectionPr
           </span>
           {copied ? <FaCheck aria-hidden="true" /> : <FiCopy aria-hidden="true" />}
         </button>
-        {externalLinks.map(({ name, value, href, Icon }) => (
-          <a key={name} className="contact-link-row" href={href} target="_blank" rel="noreferrer">
+        {externalLinks.map(({ id, name, value, href, Icon }) => (
+          <a key={id} className="contact-link-row" href={href} target="_blank" rel="noreferrer">
             <span className="contact-link-name">
               <Icon aria-hidden="true" /> {name}
             </span>

@@ -96,7 +96,7 @@ function renderRouteMeta(meta: RouteMetaOptions): string {
 function replaceMetaBlock(template: string, metaHtml: string): string {
   return template.replace(
     /<!-- ROUTE_META_START -->[\s\S]*?<!-- ROUTE_META_END -->/,
-    `<!-- ROUTE_META_START -->\n${metaHtml}\n    <!-- ROUTE_META_END -->`,
+    () => `<!-- ROUTE_META_START -->\n${metaHtml}\n    <!-- ROUTE_META_END -->`,
   );
 }
 

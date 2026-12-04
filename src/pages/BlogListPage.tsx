@@ -45,6 +45,7 @@ export default function BlogListPage() {
                 <Link
                   to={`/blog/${featuredPost.slug}`}
                   className="blog-entry blog-entry-featured"
+                  lang={featuredPost.lang !== lang ? featuredPost.lang : undefined}
                 >
                   <div className="blog-entry-copy">
                     <div className="blog-entry-meta">
@@ -85,6 +86,7 @@ export default function BlogListPage() {
                     key={`${post.lang}-${post.slug}`}
                     to={`/blog/${post.slug}`}
                     className="blog-entry blog-entry-row"
+                    lang={post.lang !== lang ? post.lang : undefined}
                   >
                     <time className="blog-entry-date" dateTime={post.date}>
                       {formatPostDate(post.date, lang, "long")}

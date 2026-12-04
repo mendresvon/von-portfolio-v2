@@ -26,6 +26,7 @@ i18n
     detection: {
       order: ["cookie", "localStorage", "navigator", "htmlTag", "path", "subdomain"],
       caches: ["cookie", "localStorage"],
+      convertDetectedLanguage: (lng) => (/^zh-(Hant|TW|HK|MO)\b/i.test(lng) ? "zh-TW" : lng),
     },
     interpolation: {
       escapeValue: false, // react handles xss
