@@ -274,4 +274,12 @@ textarea:focus-visible {
     transition-duration: 0.01ms !important;
     animation-duration: 0.01ms !important;
   }
+
+  [data-motion-reveal] {
+    opacity: 1 !important;
+  }
+
+  [data-motion-reveal="slide"] {
+    transform: none !important;
+  }
 }

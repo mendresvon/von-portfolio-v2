@@ -1,18 +1,29 @@
 import fs from "fs";
 import path from "path";
 import { pathToFileURL } from "url";
-import { build as viteBuild, defineConfig, type Plugin, type PluginOption } from "vite";
+import {
+  build as viteBuild,
+  defineConfig,
+  type Plugin,
+  type PluginOption,
+  type ResolvedConfig,
+} from "vite";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 import mdx from "@mdx-js/rollup";
 import remarkFrontmatter from "remark-frontmatter";
 import remarkMdxFrontmatter from "remark-mdx-frontmatter";
+import type { PostMetadata } from "./src/lib/blog";
 
 const SITE_URL = "https://von-mendres-portfolio.vercel.app";
 const SITE_NAME = "Von Breznev A. Mendres";
 const ENV_PREFIX = ["VITE_", "NEXT_PUBLIC_"];
 const RESOLVE_ALIAS = {
   "@": path.resolve(__dirname, "./src"),
+};
+const BUILD_YEAR = new Date().getFullYear();
+const SHARED_DEFINE = {
+  __BUILD_YEAR__: JSON.stringify(BUILD_YEAR),
 };
 
 function createSharedPlugins(): PluginOption[] {
@@ -54,29 +65,18 @@ function toAbsoluteUrl(urlOrPath: string): string {
   return `${SITE_URL}${urlOrPath.startsWith("/") ? urlOrPath : `/${urlOrPath}`}`;
 }
 
-function parseFrontmatter(content: string): Record<string, string | string[]> {
-  const match = content.match(/^---\r?\n([\s\S]*?)\r?\n---/);
-  if (!match) return {};
-
-  const result: Record<string, string | string[]> = {};
-  for (const line of match[1].split(/\r?\n/)) {
-    const idx = line.indexOf(":");
-    if (idx === -1) continue;
-    const key = line.slice(0, idx).trim();
-    const raw = line.slice(idx + 1).trim();
-    if (!key) continue;
-
-    if (raw.startsWith("[") && raw.endsWith("]")) {
-      result[key] = raw
-        .slice(1, -1)
-        .split(",")
-        .map((item) => item.trim().replace(/^["']|["']$/g, ""))
-        .filter(Boolean);
-    } else {
-      result[key] = raw.replace(/^["']|["']$/g, "");
-    }
-  }
-  return result;
+function isValidIsoDate(value: string): boolean {
+  const match = value.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (!match) return false;
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  const day = Number(match[3]);
+  const date = new Date(Date.UTC(year, month - 1, day));
+  return (
+    date.getUTCFullYear() === year &&
+    date.getUTCMonth() === month - 1 &&
+    date.getUTCDate() === day
+  );
 }
 
 function renderRouteMeta(meta: RouteMetaOptions): string {
@@ -85,14 +85,14 @@ function renderRouteMeta(meta: RouteMetaOptions): string {
     ...(meta.description
       ? [`    <meta name="description" content="${escapeHtml(meta.description)}" />`]
       : []),
-    `    <link rel="canonical" href="${meta.url}" />`,
+    `    <link rel="canonical" href="${escapeHtml(meta.url)}" />`,
     `    <meta property="og:type" content="${meta.type}" />`,
     `    <meta property="og:site_name" content="${SITE_NAME}" />`,
     `    <meta property="og:title" content="${escapeHtml(meta.ogTitle)}" />`,
     ...(meta.description
       ? [`    <meta property="og:description" content="${escapeHtml(meta.description)}" />`]
       : []),
-    `    <meta property="og:url" content="${meta.url}" />`,
+    `    <meta property="og:url" content="${escapeHtml(meta.url)}" />`,
     ...(meta.publishedTime
       ? [`    <meta property="article:published_time" content="${escapeHtml(meta.publishedTime)}" />`]
       : []),
@@ -127,12 +127,15 @@ function replaceMetaBlock(template: string, metaHtml: string): string {
   );
 }
 
-function injectAppHtml(html: string, appHtml: string): string {
+function injectAppHtml(html: string, appHtml: string, route: string): string {
   const rootPattern = /<div id="root">\s*<\/div>/;
   if (!rootPattern.test(html)) {
     throw new Error("Could not find empty <div id=\"root\"></div> mount point in HTML template.");
   }
-  return html.replace(rootPattern, () => `<div id="root">${appHtml}</div>`);
+  return html.replace(
+    rootPattern,
+    () => `<div id="root" data-prerender-route="${escapeHtml(route)}">${appHtml}</div>`,
+  );
 }
 
 function writeHtmlFile(filePath: string, html: string): void {
@@ -164,28 +167,122 @@ function renderSitemapXml(entries: SitemapEntry[]): string {
   ].join("\n");
 }
 
+function isExistingFile(filePath: string): boolean {
+  try {
+    return fs.statSync(filePath).isFile();
+  } catch {
+    return false;
+  }
+}
+
+function cleanUrlsPreviewPlugin(): Plugin {
+  return {
+    name: "clean-urls-preview",
+    configurePreviewServer(server) {
+      const outDir = path.resolve(server.config.root, server.config.build.outDir);
+      const isInsideOutDir = (targetPath: string) => targetPath.startsWith(outDir + path.sep);
+
+      server.middlewares.use((req, res, next) => {
+        if (!req.url || (req.method !== "GET" && req.method !== "HEAD")) {
+          next();
+          return;
+        }
+
+        const qIndex = req.url.indexOf("?");
+        const rawPathname = qIndex === -1 ? req.url : req.url.slice(0, qIndex);
+        const query = qIndex === -1 ? "" : req.url.slice(qIndex + 1);
+
+        let decodedPathname: string;
+        try {
+          decodedPathname = decodeURIComponent(rawPathname);
+        } catch {
+          next();
+          return;
+        }
+
+        const cleanPath = decodedPathname.replace(/\/+$/, "");
+        const rawCleanPath = rawPathname.replace(/\/+$/, "");
+        if (!cleanPath) {
+          next();
+          return;
+        }
+
+        const relPath = cleanPath.replace(/^\/+/, "");
+        const exactPath = path.resolve(outDir, relPath);
+        if (isInsideOutDir(exactPath) && isExistingFile(exactPath)) {
+          next();
+          return;
+        }
+
+        const dirIndexPath = path.resolve(outDir, relPath, "index.html");
+        if (isInsideOutDir(dirIndexPath) && isExistingFile(dirIndexPath)) {
+          req.url = `${rawCleanPath}/index.html${query ? `?${query}` : ""}`;
+          next();
+          return;
+        }
+
+        if (!path.extname(cleanPath) || req.headers.accept?.includes("text/html")) {
+          const notFoundPath = path.join(outDir, "404.html");
+          if (isExistingFile(notFoundPath)) {
+            const html = fs.readFileSync(notFoundPath, "utf8");
+            res.statusCode = 404;
+            res.setHeader("Content-Type", "text/html; charset=utf-8");
+            res.end(req.method === "HEAD" ? undefined : html);
+            return;
+          }
+        }
+
+        next();
+      });
+    },
+  };
+}
+
 function staticRouteMetaPlugin(): Plugin {
+  let resolvedConfig: ResolvedConfig;
+
   return {
     name: "static-route-meta",
     apply: "build",
-    async closeBundle() {
-      const distDir = path.resolve(__dirname, "dist");
-      const indexPath = path.join(distDir, "index.html");
-      if (!fs.existsSync(indexPath)) return;
+    configResolved(config) {
+      resolvedConfig = config;
+    },
+    async writeBundle(options, bundle) {
+      if (resolvedConfig.build.ssr) return;
 
-      const template = fs.readFileSync(indexPath, "utf8");
-      const blogDir = path.join(distDir, "blog");
-      const ssrOutDir = path.resolve(__dirname, ".prerender-ssr");
+      const outDir = options.dir
+        ? path.resolve(options.dir)
+        : path.resolve(resolvedConfig.root, resolvedConfig.build.outDir);
+      const indexPath = path.join(outDir, "index.html");
 
-      let render: (url: string) => string;
+      const indexBundleAsset = bundle["index.html"];
+      let template: string;
+      if (
+        indexBundleAsset &&
+        indexBundleAsset.type === "asset" &&
+        typeof indexBundleAsset.source === "string"
+      ) {
+        template = indexBundleAsset.source;
+      } else if (fs.existsSync(indexPath)) {
+        template = fs.readFileSync(indexPath, "utf8");
+      } else {
+        return;
+      }
+
+      const blogDir = path.join(outDir, "blog");
+      const ssrOutDir = fs.mkdtempSync(path.join(resolvedConfig.root, ".prerender-ssr-"));
+
       try {
         await viteBuild({
           configFile: false,
+          root: resolvedConfig.root,
+          mode: resolvedConfig.mode,
           envPrefix: ENV_PREFIX,
+          define: SHARED_DEFINE,
           plugins: createSharedPlugins(),
           resolve: { alias: RESOLVE_ALIAS },
           build: {
-            ssr: path.resolve(__dirname, "src/entry-server.tsx"),
+            ssr: path.resolve(resolvedConfig.root, "src/entry-server.tsx"),
             outDir: ssrOutDir,
             emptyOutDir: true,
             rollupOptions: {
@@ -200,11 +297,14 @@ function staticRouteMetaPlugin(): Plugin {
 
         const ssrModule = (await import(
           pathToFileURL(path.join(ssrOutDir, "entry-server.mjs")).href
-        )) as { render: (url: string) => string };
-        render = ssrModule.render;
+        )) as {
+          render: (url: string) => string;
+          getStaticPosts: () => PostMetadata[];
+        };
+        const { render, getStaticPosts } = ssrModule;
 
         // 1. /index.html (keep existing homepage head meta)
-        writeHtmlFile(indexPath, injectAppHtml(template, render("/")));
+        writeHtmlFile(indexPath, injectAppHtml(template, render("/"), "/"));
 
         // 2. /blog/index.html
         const blogHtml = replaceMetaBlock(
@@ -219,57 +319,41 @@ function staticRouteMetaPlugin(): Plugin {
             twitterCard: "summary",
           }),
         );
-        writeHtmlFile(path.join(blogDir, "index.html"), injectAppHtml(blogHtml, render("/blog")));
+        writeHtmlFile(
+          path.join(blogDir, "index.html"),
+          injectAppHtml(blogHtml, render("/blog"), "/blog"),
+        );
 
         // 3. /blog/<slug>/index.html for every MDX post
-        const postsDir = path.resolve(__dirname, "src/content/posts");
-        const postEntries: { slug: string; date: string }[] = [];
+        const posts = getStaticPosts();
+        for (const post of posts) {
+          const title = post.title || post.slug;
+          const summary = post.description || post.subtitle || "";
+          const date = post.date || "";
+          const image = post.image ? toAbsoluteUrl(post.image) : "";
+          const tags = post.tags ?? [];
+          const encodedSlug = encodeURIComponent(post.slug);
+          const postRoute = `/blog/${encodedSlug}`;
 
-        if (fs.existsSync(postsDir)) {
-          const slugs = new Set<string>();
-          for (const file of fs.readdirSync(postsDir)) {
-            const match = file.match(/^(.+)\.(en|zh-TW)\.mdx$/);
-            if (match) slugs.add(match[1]);
-          }
-
-          for (const slug of slugs) {
-            const enPath = path.join(postsDir, `${slug}.en.mdx`);
-            const zhPath = path.join(postsDir, `${slug}.zh-TW.mdx`);
-            const targetPath = fs.existsSync(enPath) ? enPath : zhPath;
-            const data = parseFrontmatter(fs.readFileSync(targetPath, "utf8"));
-
-            const title = typeof data.title === "string" ? data.title : slug;
-            const summary =
-              (typeof data.description === "string" && data.description) ||
-              (typeof data.subtitle === "string" && data.subtitle) ||
-              "";
-            const date = typeof data.date === "string" ? data.date : "";
-            const image = typeof data.image === "string" ? toAbsoluteUrl(data.image) : "";
-            const tags = Array.isArray(data.tags) ? data.tags : [];
-
-            const postRoute = `/blog/${slug}`;
-            const postHtml = replaceMetaBlock(
-              template,
-              renderRouteMeta({
-                documentTitle: `${title} | Von Mendres`,
-                ogTitle: title,
-                description: summary || undefined,
-                url: `${SITE_URL}${postRoute}`,
-                type: "article",
-                image: image || undefined,
-                twitterCard: image ? "summary_large_image" : "summary",
-                publishedTime: date || undefined,
-                author: SITE_NAME,
-                tags,
-              }),
-            );
-            writeHtmlFile(
-              path.join(blogDir, slug, "index.html"),
-              injectAppHtml(postHtml, render(postRoute)),
-            );
-
-            postEntries.push({ slug, date });
-          }
+          const postHtml = replaceMetaBlock(
+            template,
+            renderRouteMeta({
+              documentTitle: `${title} | Von Mendres`,
+              ogTitle: title,
+              description: summary || undefined,
+              url: `${SITE_URL}${postRoute}`,
+              type: "article",
+              image: image || undefined,
+              twitterCard: image ? "summary_large_image" : "summary",
+              publishedTime: date || undefined,
+              author: SITE_NAME,
+              tags,
+            }),
+          );
+          writeHtmlFile(
+            path.join(blogDir, post.slug, "index.html"),
+            injectAppHtml(postHtml, render(postRoute), postRoute),
+          );
         }
 
         // 4. /404.html with noindex (keep root empty to avoid hydration mismatch on bad slugs)
@@ -277,20 +361,24 @@ function staticRouteMetaPlugin(): Plugin {
           `    <title>404: Page Not Found | Von Mendres</title>`,
           `    <meta name="robots" content="noindex" />`,
         ].join("\n");
-        writeHtmlFile(path.join(distDir, "404.html"), replaceMetaBlock(template, notFoundMeta));
+        writeHtmlFile(path.join(outDir, "404.html"), replaceMetaBlock(template, notFoundMeta));
 
         // 5. /sitemap.xml covering /, /blog, and all post slugs
-        postEntries.sort((a, b) => (a.date === b.date ? a.slug.localeCompare(b.slug) : a.date < b.date ? 1 : -1));
-        const newestPostDate = postEntries.find((entry) => /^\d{4}-\d{2}-\d{2}$/.test(entry.date))?.date;
+        const validDates = posts
+          .map((post) => post.date)
+          .filter((date) => isValidIsoDate(date))
+          .sort((a, b) => (a < b ? 1 : a > b ? -1 : 0));
+        const newestPostDate = validDates[0];
+
         const sitemapEntries: SitemapEntry[] = [
           { loc: `${SITE_URL}/` },
           { loc: `${SITE_URL}/blog`, ...(newestPostDate ? { lastmod: newestPostDate } : {}) },
-          ...postEntries.map((entry) => ({
-            loc: `${SITE_URL}/blog/${entry.slug}`,
-            ...(/^\d{4}-\d{2}-\d{2}$/.test(entry.date) ? { lastmod: entry.date } : {}),
+          ...posts.map((post) => ({
+            loc: `${SITE_URL}/blog/${encodeURIComponent(post.slug)}`,
+            ...(isValidIsoDate(post.date) ? { lastmod: post.date } : {}),
           })),
         ];
-        fs.writeFileSync(path.join(distDir, "sitemap.xml"), renderSitemapXml(sitemapEntries));
+        fs.writeFileSync(path.join(outDir, "sitemap.xml"), renderSitemapXml(sitemapEntries));
       } finally {
         fs.rmSync(ssrOutDir, { recursive: true, force: true });
       }
@@ -300,7 +388,8 @@ function staticRouteMetaPlugin(): Plugin {
 
 export default defineConfig({
   envPrefix: ENV_PREFIX,
-  plugins: [...createSharedPlugins(), staticRouteMetaPlugin()],
+  define: SHARED_DEFINE,
+  plugins: [...createSharedPlugins(), staticRouteMetaPlugin(), cleanUrlsPreviewPlugin()],
   resolve: {
     alias: RESOLVE_ALIAS,
   },

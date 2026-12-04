@@ -75,6 +75,20 @@ export function getPostsForLanguage(lang: SupportedLanguage): PostMetadata[] {
   return [...localized, ...fallbacks].sort((a, b) => (a.date < b.date ? 1 : -1));
 }
 
+export function getCanonicalPosts(): PostMetadata[] {
+  const bySlug = new Map<string, PostMetadata>();
+  for (const entry of allEntries) {
+    const existing = bySlug.get(entry.metadata.slug);
+    if (!existing || entry.metadata.lang === "en") {
+      bySlug.set(entry.metadata.slug, entry.metadata);
+    }
+  }
+
+  return [...bySlug.values()].sort((a, b) =>
+    a.date === b.date ? a.slug.localeCompare(b.slug) : a.date < b.date ? 1 : -1,
+  );
+}
+
 export function getPostBySlug(slug: string, lang: SupportedLanguage): PostEntry | null {
   return (
     allEntries.find((entry) => entry.metadata.slug === slug && entry.metadata.lang === lang) ??

@@ -1,7 +1,7 @@
 import { useEffect, useRef } from "react";
 import { Link, Route, Routes, useLocation } from "react-router";
 import { I18nextProvider, useTranslation } from "react-i18next";
-import i18n, { detectInitialLanguage, useLanguage } from "@/i18n";
+import i18n, { detectInitialLanguage, persistLanguage, useLanguage } from "@/i18n";
 import { useDocumentMeta } from "@/lib/head";
 import { BlogShell } from "@/components/SiteShell";
 import HomePage from "@/pages/HomePage";
@@ -14,12 +14,22 @@ function LanguageAttributeSync() {
 
   useEffect(() => {
     if (hasDetectedRef.current) return;
-    hasDetectedRef.current = true;
 
-    const detected = detectInitialLanguage();
-    if (detected !== i18nInstance.language) {
-      void i18nInstance.changeLanguage(detected);
-    }
+    let cancelled = false;
+    queueMicrotask(() => {
+      if (cancelled || hasDetectedRef.current) return;
+      hasDetectedRef.current = true;
+
+      const detected = detectInitialLanguage();
+      persistLanguage(detected);
+      if (detected !== i18nInstance.language) {
+        void i18nInstance.changeLanguage(detected);
+      }
+    });
+
+    return () => {
+      cancelled = true;
+    };
   }, [i18nInstance]);
 
   useEffect(() => {

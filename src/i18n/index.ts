@@ -35,27 +35,13 @@ i18n.use(initReactI18next).init({
 const languageDetector =
   typeof window !== "undefined" ? new LanguageDetector(i18n.services, detectionOptions) : null;
 
-function normalizeDetectedLanguage(candidate: string): SupportedLanguage | null {
-  if (candidate === "zh-TW" || /^zh-(Hant|TW|HK|MO)\b/i.test(candidate)) {
-    return "zh-TW";
-  }
-  if (/^en\b/i.test(candidate)) {
-    return "en";
-  }
-  return null;
-}
-
 export function detectInitialLanguage(): SupportedLanguage {
   if (!languageDetector) return "en";
 
   const raw = languageDetector.detect();
   const candidates = Array.isArray(raw) ? raw : raw ? [raw] : [];
-  for (const candidate of candidates) {
-    const matched = normalizeDetectedLanguage(candidate);
-    if (matched) return matched;
-  }
-
-  return "en";
+  const bestMatch = i18n.services.languageUtils.getBestMatchFromCodes(candidates);
+  return bestMatch === "zh-TW" ? "zh-TW" : "en";
 }
 
 export function persistLanguage(lang: SupportedLanguage): void {

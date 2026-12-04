@@ -46,9 +46,10 @@ export default function BlogListPage() {
                     duration: prefersReducedMotion ? 0 : 0.4,
                     ease: [0.22, 1, 0.36, 1],
                   }}
+                  data-motion-reveal="slide"
                 >
                   <Link
-                    to={`/blog/${featuredPost.slug}`}
+                    to={`/blog/${encodeURIComponent(featuredPost.slug)}`}
                     className={
                       featuredPost.image
                         ? "blog-featured-entry"
@@ -116,9 +117,10 @@ export default function BlogListPage() {
                         delay: prefersReducedMotion ? 0 : Math.min((index + 1) * 0.05, 0.2),
                         ease: [0.22, 1, 0.36, 1],
                       }}
+                      data-motion-reveal="slide"
                     >
                       <Link
-                        to={`/blog/${post.slug}`}
+                        to={`/blog/${encodeURIComponent(post.slug)}`}
                         className={
                           post.image ? "blog-list-item" : "blog-list-item blog-list-item-no-image"
                         }

@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { motion } from "framer-motion";
 import { FaCheck, FaGithub, FaInstagram, FaLinkedin } from "react-icons/fa";
 import { FiArrowUpRight, FiCopy, FiDownload, FiMail } from "react-icons/fi";
@@ -6,6 +6,9 @@ import { useLanguage } from "@/i18n";
 import { EMAIL, getPortfolioCopy, revealProps, SOCIAL_LINKS } from "@/data/portfolio";
 
 type FormState = "idle" | "sending" | "sent" | "mailto" | "error";
+
+const FORMSPREE_URL =
+  import.meta.env.VITE_FORMSPREE_URL || import.meta.env.NEXT_PUBLIC_FORMSPREE_URL || "";
 
 interface ContactSectionProps {
   copied: boolean;
@@ -15,7 +18,12 @@ interface ContactSectionProps {
 export default function ContactSection({ copied, onCopyEmail }: ContactSectionProps) {
   const { isZh } = useLanguage();
   const [formState, setFormState] = useState<FormState>("idle");
+  const [isHydrated, setIsHydrated] = useState(false);
   const copy = getPortfolioCopy(isZh);
+
+  useEffect(() => {
+    setIsHydrated(true);
+  }, []);
 
   const externalLinks = [
     { id: "github", name: "GitHub", value: "/mendresvon", href: SOCIAL_LINKS.github, Icon: FaGithub },
@@ -31,10 +39,8 @@ export default function ContactSection({ copied, onCopyEmail }: ContactSectionPr
 
     const form = event.currentTarget;
     const data = new FormData(form);
-    const formspreeUrl =
-      import.meta.env.VITE_FORMSPREE_URL || import.meta.env.NEXT_PUBLIC_FORMSPREE_URL;
 
-    if (!formspreeUrl) {
+    if (!FORMSPREE_URL) {
       const subject = encodeURIComponent(
         `${copy.mailSubject} ${data.get("name") || copy.mailVisitor}`,
       );
@@ -47,7 +53,7 @@ export default function ContactSection({ copied, onCopyEmail }: ContactSectionPr
     }
 
     try {
-      const response = await fetch(formspreeUrl, {
+      const response = await fetch(FORMSPREE_URL, {
         method: "POST",
         body: data,
         headers: { Accept: "application/json" },
@@ -66,7 +72,12 @@ export default function ContactSection({ copied, onCopyEmail }: ContactSectionPr
         <p>{copy.contactIntro}</p>
       </motion.div>
 
-      <form className="contact-form" onSubmit={handleSubmit}>
+      <form
+        className="contact-form"
+        action={FORMSPREE_URL || undefined}
+        method="post"
+        onSubmit={handleSubmit}
+      >
         <div className="contact-fields">
           <label className="contact-field">
             <input name="name" type="text" autoComplete="name" placeholder=" " required />
@@ -99,7 +110,11 @@ export default function ContactSection({ copied, onCopyEmail }: ContactSectionPr
           </label>
         </div>
         <div className="contact-submit-row">
-          <button className="send-button" type="submit" disabled={formState === "sending"}>
+          <button
+            className="send-button"
+            type="submit"
+            disabled={formState === "sending" || (!FORMSPREE_URL && !isHydrated)}
+          >
             {formState === "sending" ? (
               copy.sending
             ) : formState === "sent" ? (

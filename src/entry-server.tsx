@@ -1,6 +1,7 @@
 import { StrictMode } from "react";
 import { renderToString } from "react-dom/server";
 import { StaticRouter } from "react-router";
+import { getCanonicalPosts, type PostMetadata } from "@/lib/blog";
 import App from "./App";
 
 export function render(url: string): string {
@@ -11,4 +12,8 @@ export function render(url: string): string {
       </StaticRouter>
     </StrictMode>,
   );
+}
+
+export function getStaticPosts(): PostMetadata[] {
+  return getCanonicalPosts();
 }

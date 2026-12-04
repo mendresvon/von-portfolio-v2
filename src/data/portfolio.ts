@@ -50,6 +50,7 @@ export const revealProps = {
   whileInView: "visible",
   viewport: { once: true, amount: 0.2 },
   variants: reveal,
+  "data-motion-reveal": "slide",
 } as const;
 
 export const pictureReveal: Variants = {
@@ -65,6 +66,16 @@ export const heroContainer: Variants = {
 export const heroItem: Variants = {
   hidden: { opacity: 0, y: 12 },
   visible: { opacity: 1, y: 0, transition: { duration: 0.45, ease: "easeOut" } },
+};
+
+export const reducedHeroContainer: Variants = {
+  hidden: {},
+  visible: { transition: { staggerChildren: 0 } },
+};
+
+export const reducedHeroItem: Variants = {
+  hidden: { opacity: 1, y: 0 },
+  visible: { opacity: 1, y: 0, transition: { duration: 0 } },
 };
 
 export const awards = [

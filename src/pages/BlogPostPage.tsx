@@ -91,6 +91,7 @@ export default function BlogPostPage() {
               duration: prefersReducedMotion ? 0 : 0.38,
               ease: [0.22, 1, 0.36, 1],
             }}
+            data-motion-reveal="slide"
           >
             <div className="blog-post-toprow">
               <Link to="/blog" className="blog-back-link">
@@ -156,6 +157,7 @@ export default function BlogPostPage() {
               delay: prefersReducedMotion ? 0 : 0.05,
               ease: "easeOut",
             }}
+            data-motion-reveal="opacity"
           >
             <PostContent components={mdxComponents} />
           </motion.div>

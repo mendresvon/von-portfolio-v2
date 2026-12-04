@@ -89,6 +89,11 @@ export function SiteMetaBar({ linkHome = false }: { linkHome?: boolean }) {
 export function SiteFooter({ className = "" }: { className?: string }) {
   const { isZh } = useLanguage();
   const prefersReducedMotion = useReducedMotion();
+  const [year, setYear] = useState(__BUILD_YEAR__);
+
+  useEffect(() => {
+    setYear(new Date().getFullYear());
+  }, []);
 
   const scrollToTop = () => {
     window.scrollTo({
@@ -99,7 +104,7 @@ export function SiteFooter({ className = "" }: { className?: string }) {
 
   return (
     <footer className={`portfolio-footer${className ? ` ${className}` : ""}`}>
-      <span>© {new Date().getFullYear()} Von Breznev A. Mendres</span>
+      <span>© {year} Von Breznev A. Mendres</span>
       <span>{isZh ? "現居臺南，臺灣" : "BASED IN TAINAN, TAIWAN"}</span>
       <button type="button" className="footer-top-button" onClick={scrollToTop}>
         {isZh ? "回到頂端 ↑" : "Back to top ↑"}
