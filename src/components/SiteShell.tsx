@@ -37,7 +37,6 @@ export function SiteMetaBar({ linkHome = false }: { linkHome?: boolean }) {
   const prefersReducedMotion = useReducedMotion();
   const time = useTaipeiTime();
 
-  const established = isZh ? "始於 2004" : "EST. 2004";
   const languageLabel = isZh ? "語言" : "LANGUAGE";
   const pillTransition = prefersReducedMotion
     ? { duration: 0.01 }
@@ -45,14 +44,10 @@ export function SiteMetaBar({ linkHome = false }: { linkHome?: boolean }) {
 
   return (
     <div className="meta-row">
-      {linkHome ? (
+      {linkHome && (
         <Link to="/" className="meta-brand-link" aria-label={isZh ? "回到首頁" : "Back to Home"}>
-          <span className="meta-brand-est">{established}</span>
-          <span className="meta-brand-sep" aria-hidden="true">·</span>
-          <span>{isZh ? "馬盛中" : "VON MENDRES"}</span>
+          <span>{isZh ? "馬盛中" : "VON BREZNEV A. MENDRES"}</span>
         </Link>
-      ) : (
-        <span className="meta-brand-est-only">{established}</span>
       )}
       <div className="meta-right">
         <span className="meta-time">
