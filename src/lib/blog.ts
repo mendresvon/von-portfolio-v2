@@ -1,6 +1,6 @@
 import type { ComponentType } from "react";
 import type { MDXProps } from "mdx/types";
-import { format, parseISO } from "date-fns";
+import { format, isValid, parseISO } from "date-fns";
 import { enUS, zhTW } from "date-fns/locale";
 import type { SupportedLanguage } from "@/i18n";
 
@@ -11,6 +11,9 @@ export interface PostMetadata {
   date: string;
   description: string;
   image?: string;
+  imageAlt?: string;
+  imageCaption?: string;
+  imagePosition?: string;
   tags?: string[];
   lang: SupportedLanguage;
 }
@@ -48,6 +51,9 @@ const allEntries: PostEntry[] = Object.entries(postModules)
           date: String(data.date ?? ""),
           description: String(data.description ?? ""),
           image: data.image ? String(data.image) : undefined,
+          imageAlt: data.imageAlt ? String(data.imageAlt) : undefined,
+          imageCaption: data.imageCaption ? String(data.imageCaption) : undefined,
+          imagePosition: data.imagePosition ? String(data.imagePosition) : undefined,
           tags: Array.isArray(data.tags) ? data.tags.map(String) : undefined,
         },
         Component: mod.default,
@@ -85,6 +91,7 @@ export function formatPostDate(
 ): string {
   if (!date) return "";
   const parsed = parseISO(date);
+  if (!isValid(parsed)) return date;
   const isZh = lang === "zh-TW";
   const locale = isZh ? zhTW : enUS;
 

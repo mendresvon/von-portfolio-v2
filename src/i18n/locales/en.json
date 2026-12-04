@@ -5,7 +5,8 @@
     "empty": "Stay tuned for upcoming articles.",
     "eyebrow": "WRITING",
     "notFoundTitle": "Post not found",
-    "notFoundDescription": "The article you are looking for does not exist."
+    "notFoundDescription": "The article you are looking for does not exist.",
+    "latest": "Latest"
   },
   "experience": {
     "jobs": [
