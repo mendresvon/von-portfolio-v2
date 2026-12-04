@@ -81,8 +81,10 @@ textarea:focus-visible {
 
 .meta-row {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
+  gap: 10px 16px;
   color: var(--muted);
 }
 
@@ -100,11 +102,6 @@ textarea:focus-visible {
   color: var(--ink);
 }
 
-.meta-brand-sep {
-  color: var(--soft);
-}
-
-.meta-brand-est-only,
 .meta-time,
 .language-control button {
   white-space: nowrap;
@@ -114,6 +111,7 @@ textarea:focus-visible {
   display: flex;
   align-items: center;
   gap: 18px;
+  margin-left: auto;
 }
 
 .meta-time {
@@ -252,8 +250,6 @@ textarea:focus-visible {
     gap: 8px;
   }
 
-  .meta-brand-est,
-  .meta-brand-sep,
   .language-label {
     display: none;
   }

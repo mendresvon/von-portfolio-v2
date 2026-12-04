@@ -12,15 +12,31 @@ To support multilingual switching, every post must have a **shared slug** follow
 > [!IMPORTANT]
 > Both versions **MUST** share the same base slug (`my-new-post`) so they function correctly as a single piece of content when switching languages.
 
-## 2. Required Metadata (Frontmatter)
-Every post must define its metadata at the very top of the file within triple dashes (`---`).
+## 2. Metadata (Frontmatter)
+Every post must define its metadata at the very top of the file within triple dashes (`---`). Keep string fields on a single quoted line.
+
+Required fields:
+- `title`: Post headline
+- `date`: Publish date (`YYYY-MM-DD`)
+- `description` or `subtitle`: Short summary for the blog index and article header
+
+Optional fields:
+- `tags`: Array of topic tags, e.g. `["reflections", "taiwan"]`
+- `image`: Path to the thumbnail / cover image (rendered at the top of the article page)
+- `imageAlt`: Accessible alt text for the cover image
+- `imageCaption`: Optional caption displayed beneath the cover image
+- `imagePosition`: CSS `object-position` value (e.g. `"70% 42%"`) for cropping the thumbnail and cover frame
 
 ```markdown
 ---
 title: "Your Post Title"
+subtitle: "A short, catchy summary for the blog card and article header."
 date: "2026-04-14"
-description: "A short, catchy summary for the blog card."
 image: "/images/blog/optional-featured.jpg"
+imageAlt: "Description of the cover photo"
+imageCaption: "Optional caption shown under the cover photo."
+imagePosition: "50% 40%"
+tags: ["reflections", "taiwan"]
 ---
 ```
 
