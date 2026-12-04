@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router";
-import { motion, useReducedMotion } from "framer-motion";
+import { motion } from "framer-motion";
 import { useTranslation } from "react-i18next";
 import { FaCheck } from "react-icons/fa";
 import { FiArrowUpRight, FiBookOpen, FiChevronDown, FiCopy, FiDownload } from "react-icons/fi";
 import { useLanguage } from "@/i18n";
 import { formatPostDate, getPostsForLanguage } from "@/lib/blog";
 import { useDocumentMeta } from "@/lib/head";
+import { useSafeReducedMotion } from "@/lib/motion";
 import { SiteFooter, SiteMetaBar } from "@/components/SiteShell";
 import PortfolioNav from "@/components/PortfolioNav";
 import WorkSection from "@/components/WorkSection";
@@ -21,6 +22,8 @@ import {
   HOME_TITLE,
   leadership,
   pictureReveal,
+  reducedHeroContainer,
+  reducedHeroItem,
   reveal,
   revealProps,
   SOCIAL_LINKS,
@@ -31,7 +34,7 @@ import {
 export default function HomePage() {
   const { t } = useTranslation();
   const { lang, isZh } = useLanguage();
-  const prefersReducedMotion = useReducedMotion();
+  const prefersReducedMotion = useSafeReducedMotion();
   const [copied, setCopied] = useState(false);
   const copyTimerRef = useRef<number | null>(null);
 
@@ -83,7 +86,8 @@ export default function HomePage() {
   const copy = getPortfolioCopy(isZh);
   const latestPosts = useMemo(() => getPostsForLanguage(lang).slice(0, 3), [lang]);
   const jobs = (t("experience.jobs", { returnObjects: true }) as Job[]) || [];
-  const itemVariants = prefersReducedMotion ? undefined : heroItem;
+  const heroContainerVariants = prefersReducedMotion ? reducedHeroContainer : heroContainer;
+  const itemVariants = prefersReducedMotion ? reducedHeroItem : heroItem;
 
   const recognitionColumns = [
     { id: "awards", heading: copy.awards, items: awards },
@@ -100,13 +104,13 @@ export default function HomePage() {
             className="intro-block"
             initial={prefersReducedMotion ? false : "hidden"}
             animate="visible"
-            variants={prefersReducedMotion ? undefined : heroContainer}
+            variants={heroContainerVariants}
           >
-            <motion.div className="profile-frame" variants={itemVariants}>
+            <motion.div className="profile-frame" variants={itemVariants} data-motion-reveal="slide">
               <img src="/profile.jpg" alt={copy.name} className="w-full h-full object-cover" />
               <span className="online-dot" aria-label={copy.available} />
             </motion.div>
-            <motion.div className="intro-name-row" variants={itemVariants}>
+            <motion.div className="intro-name-row" variants={itemVariants} data-motion-reveal="slide">
               <h1>
                 <span className="intro-name-main">{copy.name}</span>{" "}
                 <span
@@ -122,17 +126,17 @@ export default function HomePage() {
                 </span>
               </h1>
             </motion.div>
-            <motion.p className="intro-role" variants={itemVariants}>
+            <motion.p className="intro-role" variants={itemVariants} data-motion-reveal="slide">
               {copy.introRole}
             </motion.p>
-            <motion.p className="intro-copy intro-lead" variants={itemVariants}>
+            <motion.p className="intro-copy intro-lead" variants={itemVariants} data-motion-reveal="slide">
               {copy.introLead}
             </motion.p>
-            <motion.p className="intro-copy" variants={itemVariants}>
+            <motion.p className="intro-copy" variants={itemVariants} data-motion-reveal="slide">
               {copy.intro}
             </motion.p>
 
-            <motion.div className="intro-actions" variants={itemVariants}>
+            <motion.div className="intro-actions" variants={itemVariants} data-motion-reveal="slide">
               <div className="social-links" aria-label={copy.socialLinks}>
                 <a href={SOCIAL_LINKS.github} target="_blank" rel="noreferrer">
                   GitHub <FiArrowUpRight aria-hidden="true" />
@@ -173,6 +177,7 @@ export default function HomePage() {
                 viewport={{ once: true, amount: 0.16 }}
                 variants={pictureReveal}
                 transition={{ delay: index * 0.06 }}
+                data-motion-reveal="opacity"
               >
                 <img
                   src={picture.src}
@@ -254,6 +259,7 @@ export default function HomePage() {
                 viewport={{ once: true, amount: 0.25 }}
                 variants={reveal}
                 transition={{ delay: index * 0.05 }}
+                data-motion-reveal="slide"
               >
                 <summary className="experience-summary">
                   <span className="experience-period">{job.period}</span>
@@ -365,7 +371,7 @@ export default function HomePage() {
             {latestPosts.map((post) => (
               <Link
                 key={`${post.lang}-${post.slug}`}
-                to={`/blog/${post.slug}`}
+                to={`/blog/${encodeURIComponent(post.slug)}`}
                 className="writing-row"
                 lang={post.lang !== lang ? post.lang : undefined}
               >

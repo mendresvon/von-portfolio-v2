@@ -120,6 +120,7 @@ export default function WorkSection() {
                 whileInView="visible"
                 viewport={{ once: true }}
                 variants={reveal}
+                data-motion-reveal="slide"
               >
                 <span className="research-year">{item.year}</span>
                 <div>
@@ -190,6 +191,7 @@ export default function WorkSection() {
               viewport={{ once: true, amount: 0.16 }}
               variants={reveal}
               transition={{ delay: index * 0.08 }}
+              data-motion-reveal="slide"
             >
               <div className="project-media">
                 <img

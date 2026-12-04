@@ -1,16 +1,17 @@
 import { Link } from "react-router";
 import { FiArrowUpRight } from "react-icons/fi";
-import { motion, useReducedMotion } from "framer-motion";
+import { motion } from "framer-motion";
 import { useTranslation } from "react-i18next";
 import { useLanguage } from "@/i18n";
 import { formatPostDate, getPostsForLanguage } from "@/lib/blog";
 import { useDocumentMeta } from "@/lib/head";
+import { useSafeReducedMotion } from "@/lib/motion";
 import { BlogShell } from "@/components/SiteShell";
 
 export default function BlogListPage() {
   const { t } = useTranslation();
   const { lang, isZh } = useLanguage();
-  const prefersReducedMotion = useReducedMotion();
+  const prefersReducedMotion = useSafeReducedMotion();
 
   useDocumentMeta("Blog | Von Mendres");
 
@@ -45,9 +46,10 @@ export default function BlogListPage() {
                     duration: prefersReducedMotion ? 0 : 0.4,
                     ease: [0.22, 1, 0.36, 1],
                   }}
+                  data-motion-reveal="slide"
                 >
                   <Link
-                    to={`/blog/${featuredPost.slug}`}
+                    to={`/blog/${encodeURIComponent(featuredPost.slug)}`}
                     className={
                       featuredPost.image
                         ? "blog-featured-entry"
@@ -115,9 +117,10 @@ export default function BlogListPage() {
                         delay: prefersReducedMotion ? 0 : Math.min((index + 1) * 0.05, 0.2),
                         ease: [0.22, 1, 0.36, 1],
                       }}
+                      data-motion-reveal="slide"
                     >
                       <Link
-                        to={`/blog/${post.slug}`}
+                        to={`/blog/${encodeURIComponent(post.slug)}`}
                         className={
                           post.image ? "blog-list-item" : "blog-list-item blog-list-item-no-image"
                         }
